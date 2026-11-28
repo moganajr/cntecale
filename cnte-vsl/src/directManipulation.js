@@ -55,3 +55,18 @@ export function createApparatusPreview(T,scene){
  }
  return {begin,move,clear};
 }
+
+/** Workbench transfers preserve the existing gear simulation's assembly constraints.
+ * Precision alignment remains a distinct operation once a loose part is placed. */
+export function gearDropAction(state,item,target){
+ if(!state.safe||state.running||state.alignment)return null;
+ const destination=equipmentDropAction(state,item,target);
+ if(!destination||state.items[item]===destination)return null;
+ if(item==='driver'&&state.items.crank==='bench'&&state.held!==item)return null;
+ if(destination==='bench'){
+  if(item==='crank'&&state.items.driver!=='bench')return null;
+  if(item==='driven'&&state.items.spare==='bench')return null;
+  if(item==='spare'&&(!state.diagnosed||state.items.driven!=='store'))return null;
+ }
+ return destination;
+}
