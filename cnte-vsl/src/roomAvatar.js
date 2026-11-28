@@ -34,5 +34,5 @@ export function createDemonstrator(T,scene){
    if(gesture==='fill'){right.shoulder.rotation.x=-1.00;right.elbow.rotation.x=-.65;right.shoulder.rotation.z=.12;}
    root.updateMatrixWorld(true);const world=right.grip.getWorldPosition(new T.Vector3());hand.position.copy(root.worldToLocal(world));
  }
- pose(0);return {root,hand,pose};
+ pose(0);return {root,hand,pose,setEyeView(active){head.visible=!active;}};
 }
