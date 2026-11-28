@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {bindRoomDrag,waterDropAction,equipmentDropAction} from '../src/directManipulation.js';
+import {newRoom,roomAction} from '../src/roomState.js';
+import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
+const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
+const drag=bindRoomDrag(canvas,{sourceAt:e=>e.clientX===0?'source':null,targetAt:()=> 'target',onMove:()=>moves++,onDrop:(a,b)=>drops.push([a,b]),onCancel:()=>cancels++});
+const emit=(name,x=0)=>canvas.dispatchEvent(Object.assign(new Event(name,{cancelable:true}),{clientX:x,clientY:0,button:0,pointerId:1}));
+emit('pointerdown');emit('pointermove',2);emit('pointerup',2);assert.equal(drops.length,0);emit('pointerdown');emit('pointermove',20);assert.equal(drag.dragging,true);emit('pointerup',20);assert.deepEqual(drops,[['source','target']]);assert.equal(moves,1);assert.equal(drag.dragging,false);emit('pointerdown');emit('pointermove',20);emit('pointercancel');assert.equal(cancels,1);
+const water=newRoom();assert.equal(waterDropAction(water,'cylinder','bench'),'bench');assert.equal(waterDropAction(water,'cylinder','water'),null);roomAction(water,'cylinder');assert.equal(waterDropAction(water,'beaker','water'),null);roomAction(water,'bench');assert.equal(waterDropAction(water,'beaker','mark:50'),'pour');assert.equal(waterDropAction(water,'beaker','storage'),'storage');
+const physics=freshSpatial('physics'),act=id=>applySpatialAction('physics',physics,{id});act('safety');assert.match(act('lead:supply:a|switch:a'),/bench/);for(const item of ['supply','switch']){act(item);act('bench')}assert.match(act('lead:supply:a|switch:a'),/connected/);assert.equal(physics.wires.length,1);assert.match(act('lead:switch:a|supply:a'),/removed/);assert.equal(physics.wires.length,0);assert.throws(()=>act('lead:supply:a|unknown:a'));assert.throws(()=>act('lead:supply:a|supply:a'));physics.powered=true;assert.match(act('lead:supply:a|switch:a'),/Isolate/);assert.equal(physics.wires.length,0);
+assert.equal(equipmentDropAction(physics,'supply','bench'),'bench');assert.equal(equipmentDropAction(physics,'unknown','bench'),null);assert.equal(equipmentDropAction({...physics,held:'r1'},'supply','bench'),null);assert.equal(equipmentDropAction(physics,'supply','water'),null);
+console.log('Direct manipulation: drag threshold, cancellation, vessel routing, atomic virtual lead and safeguards passed.');

@@ -1,6 +1,6 @@
 import {IRR_OBJECTS,IRR_HOME,IRR_STATIONS,newIrrigationRoom,irrigationAction,irrigationReport,advanceIrrigation} from './irrigationRoomState.js';
 import {GEAR_OBJECTS,GEAR_PARTS,GEAR_HOME,GEAR_STATIONS,newGearRoom,gearRoomAction,gearRoomReport,isGearAlignmentAction} from './gearRoomState.js';
-import {ITEMS,TERMINALS,newPhysicsRoom,physicsRoomAction,physicsRoomReport} from './physicsRoomState.js';
+import {ITEMS,TERMINALS,newPhysicsRoom,physicsRoomAction,physicsRoomReport,parseLeadAction} from './physicsRoomState.js';
 import {PLANT_SLIDES,PLANT_FEATURES,newPlantRoom,plantRoomAction,plantRoomReport} from './plantRoomState.js';
 import {newRoom,roomAction,roomAssessment,advanceLiquid} from './roomState.js';
 import {newTitrationRoom,titrationRoomAction,titrationReport,advanceTitration} from './titrationRoomState.js';
@@ -32,7 +32,7 @@ export function applySpatialAction(lab,state,action){
  if(state.flow){advanceSpatialFlow(lab,state);if(action.id==='stop'){stopSpatialFlow(state);return 'Virtual flow stopped.';}if(state.flow)throw Error('Stop virtual flow before changing apparatus.');}
  if(action.id==='stop'&&(lab==='water'||lab==='chemistry'))return 'Virtual flow stopped.';
  if(lab==='water'&&/^target:(30|50|70|100)$/.test(action.id)){if(state.events.length||state.records.length)throw Error('Set the target before starting a practical.');state.targetMl=Number(action.id.slice(7));return 'Assigned volume updated.';}
- const valid=lab==='physics'?physicsActions.has(action.id):lab==='plant'?(plantActions.has(action.id)||/^(focus|x|y):(?:100|[0-9]{1,2})$/.test(action.id)):lab==='water'?(waterActions.has(action.id)||/^mark:(?:100|[0-9]0|0)$/.test(action.id)):lab==='chemistry'&&(chemistryActions.has(action.id)||/^read:(?:[0-4]?[0-9](?:\.[05])?|50(?:\.0)?)$/.test(action.id));
+ const valid=lab==='physics'?(physicsActions.has(action.id)||!!parseLeadAction(action.id)):lab==='plant'?(plantActions.has(action.id)||/^(focus|x|y):(?:100|[0-9]{1,2})$/.test(action.id)):lab==='water'?(waterActions.has(action.id)||/^mark:(?:100|[0-9]0|0)$/.test(action.id)):lab==='chemistry'&&(chemistryActions.has(action.id)||/^read:(?:[0-4]?[0-9](?:\.[05])?|50(?:\.0)?)$/.test(action.id));
  if(!valid)throw Error('Unsupported spatial action');
  if(state.records.length>=100&&action.id==='notebook')throw Error('Observation limit reached; reset the practical before additional recordings');
  const pose=stationFor(lab,state,action.id),message=lab==='physics'?physicsRoomAction(state,action.id):lab==='plant'?plantRoomAction(state,action.id):lab==='water'?roomAction(state,action.id):titrationRoomAction(state,action.id);

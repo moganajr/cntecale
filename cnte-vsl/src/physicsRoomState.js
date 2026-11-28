@@ -2,6 +2,7 @@ import {analyzeCircuit} from './physicsCircuit.js';
 export const ITEMS=['supply','r1','r2','ammeter','voltmeter','switch'];
 export const TERMINALS=ITEMS.flatMap(id=>[id+':a',id+':b']);
 const pair=(a,b)=>[a,b].sort().join('|');
+export function parseLeadAction(id){if(typeof id!=='string'||!id.startsWith('lead:'))return null;const ends=id.slice(5).split('|');return ends.length===2&&ends[0]!==ends[1]&&ends.every(t=>TERMINALS.includes(t))?ends:null;}
 // Wires connect named ideal terminals. Compare electrical nodes, not drawing order.
 const networks={series:[['supply:a','switch:a'],['switch:b','ammeter:a'],['ammeter:b','r1:a','voltmeter:a'],['r1:b','r2:a'],['r2:b','supply:b','voltmeter:b']],parallel:[['supply:a','switch:a'],['switch:b','ammeter:a'],['ammeter:b','r1:a','r2:a','voltmeter:a'],['r1:b','r2:b','supply:b','voltmeter:b']]};
 export function newPhysicsRoom(){return {ppe:false,held:null,items:Object.fromEntries(ITEMS.map(x=>[x,'store'])),topology:'series',volts:6,powered:false,selected:null,wires:[],records:[],events:[],notes:''};}
@@ -11,6 +12,7 @@ export function roomCircuit(s){if(!wiringMatches(s))return {status:'unwired',rea
 export function physicsRoomAction(s,id){const result=apply(s,id);s.events.push({action:id,result,at:new Date().toISOString()});return result;}
 function apply(s,id){
  if(id==='safety'){s.ppe=true;return 'Virtual safety check confirmed.';}if(!s.ppe)return 'Visit the safety station first.';
+ if(id.startsWith('lead:')){const ends=parseLeadAction(id);if(!ends)return 'Choose two different virtual terminals.';if(s.powered)return 'Isolate power before altering leads.';if(ends.some(t=>s.items[t.split(':')[0]]!=='bench'))return 'Place both instruments on the bench first.';const p=pair(...ends);s.selected=null;if(s.wires.includes(p)){s.wires=s.wires.filter(w=>w!==p);return 'Lead removed.';}if(s.wires.length>=20)return 'Remove unused leads first.';s.wires.push(p);return 'Lead connected.';}
  if(ITEMS.includes(id)){if(s.powered)return 'Isolate the virtual source before moving equipment.';if(s.held)return 'Place the held item first.';if(s.wires.some(w=>w.includes(id+':')))return 'Disconnect leads before moving equipment.';s.held=id;s.items[id]='held';return 'Collected '+id+'.';}
  if(id==='bench'&&s.held){s.items[s.held]='bench';s.held=null;return 'Equipment placed in its socket.';}
  if(id==='store'&&s.held){s.items[s.held]='store';s.held=null;return 'Equipment returned to storage.';}
