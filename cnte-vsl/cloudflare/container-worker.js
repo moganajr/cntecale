@@ -8,6 +8,9 @@ import { adoptImageWhenIdle } from "./image-rollover.js";
 const PORT = 8080;
 const ROOM_CONTAINER_ID = "cnte-vsl-dev-single-instance";
 const INACTIVITY_MS = 4 * 60 * 60 * 1000;
+// Owner approved retirement of the one remaining classroom on this exact
+// stale development image. Remove this exception after verifying the rollout.
+const APPROVED_RETIREMENT_IMAGE = "registry.cloudflare.com/692fcebd4970c8a08c949fc22c5aaa9c/cnte-vsl-container-dev-vslcontainer-base@sha256:4146ded67f81242bccbc5dae27c6e152ddad017440e30ba77f6d88e9ca07b547";
 
 function authorize(request, env) {
   const key = env.CNTE_VSL_BRIDGE_KEY;
@@ -34,7 +37,7 @@ export class VslContainer extends DurableObject {
   }
   async startAndWait() {
     const container = this.ctx.container;
-    await adoptImageWhenIdle(container, PORT);
+    await adoptImageWhenIdle(container, PORT, 2500, APPROVED_RETIREMENT_IMAGE);
     if (!container.running) {
       container.start({
         image: container.images.base,
