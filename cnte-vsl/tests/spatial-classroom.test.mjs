@@ -26,6 +26,7 @@ try{let up=false;for(let i=0;i<70;i++){try{up=(await fetch(base+'/api/health')).
   const paused=next(sw,d=>d.type==='snapshot'&&d.spatialParticipants[0].locked);tw.send(JSON.stringify({type:'pause',studentId:learner.id,value:true}));await paused;const blocked=next(sw,d=>d.type==='error');send(sw,'spatial_action',{id:'safety'});assert.match((await blocked).message,/paused/);
   const reset=next(sw,d=>d.type==='snapshot'&&!d.spatialParticipants[0].locked&&!done(d.spatialParticipants[0].state));tw.send(JSON.stringify({type:'reset_learner',studentId:learner.id}));await reset;
   const resetDemo=next(sw,d=>d.type==='snapshot'&&!done(d.spatialDemo)&&!d.spatialDemo.flow);tw.send(JSON.stringify({type:'reset_demo'}));await resetDemo;
+  if(lab==='engineering'){for(const id of ['precision','safety','driver','bench','fit','align:-0.83:-0.8:0','fit']){const previous=previousRevision;const p=next(sw,d=>d.type==='snapshot'&&d.revision>previous&&d.spatialDemo.events.at(-1)?.action===id);send(tw,'spatial_demo_action',{id});const update=await p;previousRevision=update.revision;if(id==='fit')assert.equal(update.spatialDemo.items.driver,update.spatialDemo.fitAttempts===1?'loose':'bench');assert.equal(update.spatialParticipants[0].state.precisionMode,false);}}
   const ended=next(sw,d=>d.type==='room_ended');tw.send(JSON.stringify({type:'end_spatial_room'}));await ended;const health=await (await fetch(base+'/api/health')).json();assert.equal(health.rooms,0);
   for(const ws of [tw,sw,other])ws.close();
  }
