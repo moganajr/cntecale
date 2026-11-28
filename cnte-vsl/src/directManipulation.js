@@ -4,7 +4,7 @@ export function bindRoomDrag(canvas,{sourceAt,targetAt,onStart,onMove,onDrop,onC
  let active=null,suppress=false;
  const cancel=(e)=>{if(!active||e?.pointerId!=null&&e.pointerId!==active.id)return;const a=active;active=null;if(a.moved){suppress=true;onCancel?.();}};
  canvas.addEventListener('pointerdown',e=>{suppress=false;if(e.button!==0||active)return;const source=sourceAt(e);if(source){active={source,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId);}});
- canvas.addEventListener('pointermove',e=>{if(!active||e.pointerId!==active.id)return;if(!active.moved&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>=7){active.moved=true;onStart?.(active.source,e);}if(active.moved){onMove?.(active.source,e);e.preventDefault();}});
+ canvas.addEventListener('pointermove',e=>{if(!active||e.pointerId!==active.id)return;if(!active.moved&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>=7){active.moved=true;onStart?.(active.source,e,{clientX:active.x,clientY:active.y});}if(active.moved){onMove?.(active.source,e);e.preventDefault();}});
  canvas.addEventListener('pointerup',e=>{if(!active||e.pointerId!==active.id)return;const a=active;active=null;if(a.moved){suppress=true;onDrop?.(a.source,targetAt(e),e);}});
  canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('lostpointercapture',cancel);
  canvas.addEventListener('click',e=>{if(suppress){suppress=false;e.stopImmediatePropagation();e.preventDefault();}},true);
@@ -69,4 +69,23 @@ export function gearDropAction(state,item,target){
   if(item==='spare'&&(!state.diagnosed||state.items.driven!=='store'))return null;
  }
  return destination;
+}
+
+/** Accumulates forward angular pointer travel in quarter-turn increments.
+ * Reverse travel unwinds progress; ambiguous jumps don't count as revolutions. */
+export function createQuarterTurnGesture(){
+ let previous=null,travel=0;
+ return {
+  reset(angle=null){previous=Number.isFinite(angle)?angle:null;travel=0;},
+  move(angle){
+   if(!Number.isFinite(angle)){previous=null;travel=0;return 0;}
+   if(previous===null){previous=angle;return 0;}
+   const delta=Math.atan2(Math.sin(angle-previous),Math.cos(angle-previous));previous=angle;
+   if(Math.abs(delta)>Math.PI*2/3){travel=0;return 0;}
+   travel=Math.max(0,travel+delta);
+   if(travel+1e-8<Math.PI/2)return 0;
+   travel=Math.max(0,travel-Math.PI/2);return 1;
+  },
+  get progress(){return travel/(Math.PI/2);}
+ };
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction} from '../src/directManipulation.js';
+import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture} from '../src/directManipulation.js';
 import {newRoom,roomAction} from '../src/roomState.js';
 import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
 const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
@@ -38,3 +38,11 @@ assert.equal(gearDropAction({...gears,held:'driver',items:{...gears.items,driver
 assert.equal(gearDropAction({...gears,held:'driver'},'driven','bench'),null);
 assert.equal(gearDropAction(gears,'driver','store'),null);
 console.log('Mechanical drag routing: assembly order, stopped model, precision mode and held component safeguards passed.');
+const rotary=createQuarterTurnGesture(),rad=degrees=>degrees*Math.PI/180;
+rotary.reset(rad(150));let turns=0;for(const degree of [175,-160,-130,-120,-90,-60,-30,0,30,60,90,120,150])turns+=rotary.move(rad(degree));
+assert.equal(turns,4,'continuous rotation crosses the ±π seam correctly');
+rotary.reset(0);assert.equal(rotary.move(rad(45)),0);assert.equal(rotary.move(0),0);assert.equal(rotary.progress,0);
+assert.equal(rotary.move(rad(170)),0,'ambiguous jumps never count');
+rotary.reset(0);rotary.move(rad(45));rotary.move(null);assert.equal(rotary.progress,0);assert.equal(rotary.move(rad(100)),0);
+rotary.reset(0);assert.equal(rotary.move(rad(90)),1);assert.equal(rotary.progress,0);
+console.log('Rotary drag: continuous quarter turns, direction, seam, invalid jumps and reset passed.');
