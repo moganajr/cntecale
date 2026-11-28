@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview} from '../src/directManipulation.js';
+import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction} from '../src/directManipulation.js';
 import {newRoom,roomAction} from '../src/roomState.js';
 import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
 const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
@@ -25,3 +25,16 @@ assert.equal(stage.children.length,1);assert.equal(disposed,1);preview.clear();a
 emit('pointerdown');emit('pointermove',20);canvas.dispatchEvent(Object.assign(new Event('pointercancel'),{pointerId:2}));
 assert.equal(drag.dragging,true);drag.cancel();assert.equal(drag.dragging,false);assert.equal(cancels,2);
 console.log('Apparatus preview: model isolation, valid/invalid feedback, cleanup and unrelated pointer cancellation passed.');
+
+const gears={safe:true,running:false,items:{driver:'store',driven:'store',crank:'store'},held:null,alignment:null};
+assert.equal(gearDropAction(gears,'driver','bench'),'bench');
+assert.equal(gearDropAction(gears,'crank','bench'),null);
+assert.equal(gearDropAction({...gears,safe:false},'driver','bench'),null);
+assert.equal(gearDropAction({...gears,running:true},'driver','bench'),null);
+assert.equal(gearDropAction({...gears,alignment:{part:'driver'}},'driver','bench'),null);
+assert.equal(gearDropAction({...gears,items:{...gears.items,driver:'bench',crank:'bench'}},'driver','store'),null);
+assert.equal(gearDropAction({...gears,items:{...gears.items,driver:'bench'}},'crank','bench'),'bench');
+assert.equal(gearDropAction({...gears,held:'driver',items:{...gears.items,driver:'held'}},'driver','bench'),'bench');
+assert.equal(gearDropAction({...gears,held:'driver'},'driven','bench'),null);
+assert.equal(gearDropAction(gears,'driver','store'),null);
+console.log('Mechanical drag routing: assembly order, stopped model, precision mode and held component safeguards passed.');
