@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {bindRoomDrag,waterDropAction,equipmentDropAction} from '../src/directManipulation.js';
+import * as T from 'three';
+import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview} from '../src/directManipulation.js';
 import {newRoom,roomAction} from '../src/roomState.js';
 import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
 const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
@@ -10,3 +11,17 @@ const water=newRoom();assert.equal(waterDropAction(water,'cylinder','bench'),'be
 const physics=freshSpatial('physics'),act=id=>applySpatialAction('physics',physics,{id});act('safety');assert.match(act('lead:supply:a|switch:a'),/bench/);for(const item of ['supply','switch']){act(item);act('bench')}assert.match(act('lead:supply:a|switch:a'),/connected/);assert.equal(physics.wires.length,1);assert.match(act('lead:switch:a|supply:a'),/removed/);assert.equal(physics.wires.length,0);assert.throws(()=>act('lead:supply:a|unknown:a'));assert.throws(()=>act('lead:supply:a|supply:a'));physics.powered=true;assert.match(act('lead:supply:a|switch:a'),/Isolate/);assert.equal(physics.wires.length,0);
 assert.equal(equipmentDropAction(physics,'supply','bench'),'bench');assert.equal(equipmentDropAction(physics,'unknown','bench'),null);assert.equal(equipmentDropAction({...physics,held:'r1'},'supply','bench'),null);assert.equal(equipmentDropAction(physics,'supply','water'),null);
 console.log('Direct manipulation: drag threshold, cancellation, vessel routing, atomic virtual lead and safeguards passed.');
+
+const stage=new T.Scene(),source=new T.Group(),original=new T.MeshStandardMaterial({color:0x4499ff});
+const sample=new T.Mesh(new T.BoxGeometry(1,1,1),original);source.add(sample);source.position.set(3,2,1);stage.add(source);
+const preview=createApparatusPreview(T,stage);preview.begin(source);
+assert.equal(stage.children.length,2);const ghost=stage.children[1];assert.equal(ghost.visible,false);
+preview.move(new T.Vector3(2,4,6),true);assert.equal(ghost.visible,true);assert.deepEqual(ghost.position.toArray(),[2,4,6]);
+assert.deepEqual(source.position.toArray(),[3,2,1]);assert.notEqual(ghost.children[0].material,original);
+assert.equal(ghost.children[0].material.opacity,.56);assert.equal(original.opacity,1);
+preview.move(new T.Vector3(1,1,1),false);assert.equal(ghost.children[0].material.opacity,.25);
+let disposed=0;ghost.children[0].material.addEventListener('dispose',()=>disposed++);preview.clear();
+assert.equal(stage.children.length,1);assert.equal(disposed,1);preview.clear();assert.equal(disposed,1);
+emit('pointerdown');emit('pointermove',20);canvas.dispatchEvent(Object.assign(new Event('pointercancel'),{pointerId:2}));
+assert.equal(drag.dragging,true);drag.cancel();assert.equal(drag.dragging,false);assert.equal(cancels,2);
+console.log('Apparatus preview: model isolation, valid/invalid feedback, cleanup and unrelated pointer cancellation passed.');
