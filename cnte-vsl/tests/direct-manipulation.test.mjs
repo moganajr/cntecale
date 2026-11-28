@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture} from '../src/directManipulation.js';
+import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction} from '../src/directManipulation.js';
 import {newRoom,roomAction} from '../src/roomState.js';
 import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
 const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
@@ -46,3 +46,18 @@ assert.equal(rotary.move(rad(170)),0,'ambiguous jumps never count');
 rotary.reset(0);rotary.move(rad(45));rotary.move(null);assert.equal(rotary.progress,0);assert.equal(rotary.move(rad(100)),0);
 rotary.reset(0);assert.equal(rotary.move(rad(90)),1);assert.equal(rotary.progress,0);
 console.log('Rotary drag: continuous quarter turns, direction, seam, invalid jumps and reset passed.');
+
+const holdCanvas=new EventTarget();holdCanvas.setPointerCapture=()=>{};
+let startCount=0,endCount=0,clickCount=0,scheduled=null;
+const hold=bindStationHold(holdCanvas,{actionAt:()=> 'water',onStart:()=>{startCount++;},onEnd:()=>endCount++,schedule:fn=>{scheduled=fn;return 1;},unschedule:()=>{scheduled=null;}});
+holdCanvas.addEventListener('click',()=>clickCount++);
+const press=(type,x=0,id=1)=>holdCanvas.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{button:0,clientX:x,clientY:0,pointerId:id}));
+press('pointerdown');press('pointerup');press('click');assert.equal(startCount,0);assert.equal(endCount,0);assert.equal(clickCount,1);
+press('pointerdown');scheduled();assert.equal(hold.holding,true);press('pointerup',0,2);assert.equal(hold.holding,true);press('pointerup');assert.equal(hold.holding,false);assert.equal(startCount,1);assert.equal(endCount,1);press('click');assert.equal(clickCount,1);
+press('pointerdown');press('pointermove',20);assert.equal(scheduled,null);assert.equal(startCount,1);press('pointerup',20);press('click');assert.equal(clickCount,1);
+press('pointerdown');scheduled();press('lostpointercapture');assert.equal(endCount,2);assert.equal(hold.holding,false);
+press('pointerdown');scheduled();hold.cancel();assert.equal(endCount,3);assert.equal(hold.holding,false);
+const heldWater={...newRoom(),held:'beaker',beaker:'held',beakerMl:30,cylinder:'bench'};
+assert.equal(waterHoldAction(heldWater,'water'),'water');assert.equal(waterHoldAction(heldWater,'cylinder'),'pour');assert.equal(waterHoldAction(heldWater,'mark:20'),'pour');assert.equal(waterHoldAction(heldWater,'sink'),'sink');
+assert.equal(waterHoldAction({...heldWater,cylinderMl:100},'cylinder'),null);assert.equal(waterHoldAction({...heldWater,beakerMl:0},'sink'),null);assert.equal(waterHoldAction({...heldWater,held:null},'water'),null);
+console.log('Press-and-hold station controls: short clicks, release, pointer isolation, cancellation and station gates passed.');

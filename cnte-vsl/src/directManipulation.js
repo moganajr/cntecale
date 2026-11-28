@@ -89,3 +89,32 @@ export function createQuarterTurnGesture(){
   get progress(){return travel/(Math.PI/2);}
  };
 }
+
+/** Long press on a virtual station. A short click retains the existing click action.
+ * A started hold always ends on release, cancellation, or loss of pointer capture. */
+export function bindStationHold(canvas,{actionAt,onStart,onEnd,delay=250,schedule=setTimeout,unschedule=clearTimeout}){
+ let active=null,suppress=false;
+ function end(e){
+  if(!active||e?.pointerId!=null&&e.pointerId!==active.id)return;
+  const a=active;active=null;unschedule(a.timer);
+  if(a.started){suppress=true;onEnd(a.action);}
+ }
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0||active)return;suppress=false;const action=actionAt(e);if(!action)return;
+  const a=active={id:e.pointerId,x:e.clientX,y:e.clientY,action,started:false,timer:null};
+  canvas.setPointerCapture(e.pointerId);
+  a.timer=schedule(()=>{if(active!==a)return;a.started=onStart(a.action)!==false;},delay);
+ });
+ canvas.addEventListener('pointermove',e=>{if(active&&!active.started&&active.id===e.pointerId&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>12){suppress=true;end(e);}});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,end);
+ canvas.addEventListener('click',e=>{if(suppress){suppress=false;e.stopImmediatePropagation();e.preventDefault();}},true);
+ return {cancel:()=>end(),get holding(){return !!active?.started;}};
+}
+
+/** Only currently compatible water-only stations accept hold-to-transfer gestures. */
+export function waterHoldAction(s,target){
+ if(target==='water'&&s.held==='beaker'&&s.beakerMl<100)return 'water';
+ if(target==='sink'&&s.held&&s[s.held+'Ml']>0)return 'sink';
+ if((target==='cylinder'||target?.startsWith('mark:'))&&s.held==='beaker'&&s.beakerMl>0&&s.cylinder==='bench'&&s.cylinderMl<100)return 'pour';
+ return null;
+}
