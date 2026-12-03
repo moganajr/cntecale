@@ -9,7 +9,7 @@ function next(ws,predicate){return new Promise((resolve,reject)=>{const timer=se
 async function connect(id){const ws=new WebSocket(base.replace('http','ws')+'/live?room='+id.room+'&token='+id.token);sockets.push(ws);const ready=next(ws,d=>d.type==='snapshot');await ready;return ws}
 const send=(ws,type,action)=>ws.send(JSON.stringify({type,action}));
 try{let up=false;for(let i=0;i<70;i++){try{up=(await fetch(base+'/api/health')).ok;if(up)break}catch{}await pause(100)}assert.ok(up);
- for(const scenario of ['engineering','medical','tvet']){const page=await fetch(base+'/training-room.html?scenario='+scenario);assert.equal(page.status,200);assert.match(await page.text(),/INDEPENDENT PILOT R3/);}
+ for(const scenario of ['engineering','medical','tvet']){const page=await fetch(base+'/training-room.html?scenario='+scenario);assert.equal(page.status,200);assert.match(await page.text(),/LIVE PILOT R3/);}
  for(const asset of ['trainingRoom.js','trainingRoomState.js','trainingAssets.js']){const response=await fetch(base+'/src/'+asset);assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/javascript/);}
  for(const lab of ['physics','plant','water','chemistry','engineering','irrigation']){
   const [status,teacher]=await api('/api/rooms',{name:'Test lecturer',mode:'spatial',spatialLab:lab});assert.equal(status,201);assert.equal(teacher.spatialLab,lab);
@@ -33,5 +33,15 @@ try{let up=false;for(let i=0;i<70;i++){try{up=(await fetch(base+'/api/health')).
   const ended=next(sw,d=>d.type==='room_ended');tw.send(JSON.stringify({type:'end_spatial_room'}));await ended;const health=await (await fetch(base+'/api/health')).json();assert.equal(health.rooms,0);
   for(const ws of [tw,sw,other])ws.close();
  }
- console.log('Live spatial classroom HTTP/WebSocket tests passed: six modes, demonstration sync, private practice, role restrictions, pause, flow and reset.');
+ for(const [scenario,actions,count] of [['engineering',['opening:32','record','opening:64','record'],2],['medical',['identify:display','identify:controls','identify:housing','identify:stand'],4],['tvet',['move:0.750:-0.250','rotate:0','fit'],1]]){
+  const lab='training-'+scenario,[status,teacher]=await api('/api/rooms',{name:'Training lecturer',mode:'spatial',spatialLab:lab});assert.equal(status,201);assert.equal(teacher.spatialLab,lab);
+  const [joined,learner]=await api('/api/rooms/'+teacher.room+'/join',{name:'Training learner',mode:'spatial'});assert.equal(joined,201);const [,second]=await api('/api/rooms/'+teacher.room+'/join',{name:'Peer learner',mode:'spatial'});const tw=await connect(teacher),sw=await connect(learner),other=await connect(second);
+  for(const [i,id] of actions.entries()){const p=next(sw,d=>d.type==='snapshot'&&d.spatialDemo.events.length===i+1);send(tw,'spatial_demo_action',{id});const snapshot=await p;assert.equal(snapshot.spatialDemo.scenario,scenario);assert.equal(snapshot.spatialParticipants[0].state.records.length,0);if(i===actions.length-1)assert.equal(snapshot.spatialDemo.records.length,count);}
+  const forbidden=next(sw,d=>d.type==='error');send(sw,'spatial_demo_action',{id:actions[0]});assert.match((await forbidden).message,/not permitted/);
+  for(const [i,id] of actions.entries()){const p=next(tw,d=>d.type==='snapshot'&&d.spatialParticipants.some(x=>x.id===learner.id&&x.state.events.length===i+1));const peer=next(other,d=>d.type==='snapshot'&&d.spatialParticipants.length===1);send(sw,'spatial_action',{id});const snapshot=await p,own=snapshot.spatialParticipants.find(x=>x.id===learner.id);assert.equal((await peer).spatialParticipants[0].state.records.length,0);if(i===actions.length-1){assert.equal(own.assessment.passed,true);assert.equal(own.state.records.length,count);}}
+  const paused=next(sw,d=>d.type==='snapshot'&&d.spatialParticipants[0].locked);tw.send(JSON.stringify({type:'pause',studentId:learner.id,value:true}));await paused;const blocked=next(sw,d=>d.type==='error');send(sw,'spatial_action',{id:actions[0]});assert.match((await blocked).message,/paused/);
+  const reset=next(sw,d=>d.type==='snapshot'&&!d.spatialParticipants[0].locked&&d.spatialParticipants[0].state.records.length===0);tw.send(JSON.stringify({type:'reset_learner',studentId:learner.id}));await reset;const demoReset=next(sw,d=>d.type==='snapshot'&&d.spatialDemo.records.length===0);tw.send(JSON.stringify({type:'reset_demo'}));await demoReset;
+  const ended=next(sw,d=>d.type==='room_ended');tw.send(JSON.stringify({type:'end_spatial_room'}));await ended;assert.equal((await (await fetch(base+'/api/health')).json()).rooms,0);for(const ws of [tw,sw,other])ws.close();
+ }
+ console.log('Live spatial classroom HTTP/WebSocket tests passed: nine modes, demonstration sync, private practice, role restrictions, pause, flow and reset.');
 }finally{for(const ws of sockets)ws.close();child.kill()}

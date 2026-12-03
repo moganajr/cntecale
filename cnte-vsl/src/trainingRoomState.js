@@ -6,11 +6,13 @@ export const TRAINING_SCENARIOS=Object.freeze({
 });
 export const SAMPLE_SIZES=Object.freeze([32,64]);
 export const MEDICAL_PARTS=Object.freeze(['display','controls','housing','stand']);
+export const TRAINING_LABS=Object.freeze(Object.keys(TRAINING_SCENARIOS).map(s=>'training-'+s));
+export const trainingScenarioForLab=lab=>TRAINING_LABS.includes(lab)?lab.slice(9):null;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const angle=n=>((n%360)+360)%360;
 export function newTrainingRoom(scenario='engineering'){
  if(!Object.hasOwn(TRAINING_SCENARIOS,scenario))scenario='engineering';
- return {scenario,sample:0,opening:80,inspected:false,measurements:[],identified:[],pose:{x:-1.1,z:.4,angle:45},moved:false,fit:false,events:[]};
+ return {scenario,sample:0,opening:80,inspected:false,measurements:[],identified:[],pose:{x:-1.1,z:.4,angle:45},moved:false,fit:false,events:[],records:[]};
 }
 export function alignmentStatus(s){const distance=Math.hypot(s.pose.x-.75,s.pose.z+.25),rotation=Math.min(angle(s.pose.angle),360-angle(s.pose.angle));return {distance,rotation,aligned:distance<=.12&&rotation<=8};}
 export function trainingAction(s,action){
@@ -19,15 +21,35 @@ export function trainingAction(s,action){
  if(s.scenario==='engineering'){
   if(id==='inspect'){s.inspected=true;result='Virtual workpiece selected.';}
   if(id==='opening'&&Number.isFinite(action.value)){s.opening=clamp(Math.round(action.value),0,100);s.inspected=true;result='Virtual gauge updated.';}
-  if(id==='record'){if(!s.inspected)result='Inspect the workpiece first.';else if(s.measurements.some(r=>r.sample===s.sample))result='This workpiece is already recorded.';else if(Math.abs(s.opening-SAMPLE_SIZES[s.sample])>1)result='The virtual jaws do not match the workpiece. Adjust and try again.';else{s.measurements.push({sample:s.sample,reading:s.opening,units:'synthetic units'});result='Dimension recorded.';if(s.sample===0){s.sample=1;s.opening=80;s.inspected=false;}}}
+  if(id==='record'){if(!s.inspected)result='Inspect the workpiece first.';else if(s.measurements.some(r=>r.sample===s.sample))result='This workpiece is already recorded.';else if(Math.abs(s.opening-SAMPLE_SIZES[s.sample])>1)result='The virtual jaws do not match the workpiece. Adjust and try again.';else{const reading={sample:s.sample,reading:s.opening,units:'synthetic units'};s.measurements.push(reading);s.records.push(reading);result='Dimension recorded.';if(s.sample===0){s.sample=1;s.opening=80;s.inspected=false;}}}
  }else if(s.scenario==='medical'){
-  if(id==='identify'&&MEDICAL_PARTS.includes(action.part)){const expected=MEDICAL_PARTS[s.identified.length];if(action.part!==expected)result='That is not the requested exterior section. Try again.';else{s.identified.push(action.part);result='Exterior section identified.';}}
+  if(id==='identify'&&MEDICAL_PARTS.includes(action.part)){const expected=MEDICAL_PARTS[s.identified.length];if(action.part!==expected)result='That is not the requested exterior section. Try again.';else{s.identified.push(action.part);s.records.push({part:action.part,kind:'exterior identification'});result='Exterior section identified.';}}
  }else if(s.scenario==='tvet'){
   if(id==='move'&&Number.isFinite(action.x)&&Number.isFinite(action.z)&&!s.fit){s.pose.x=clamp(action.x,-1.45,1.45);s.pose.z=clamp(action.z,-.65,.65);s.moved=true;result='Component position updated.';}
   if(id==='rotate'&&Number.isFinite(action.value)&&!s.fit){s.pose.angle=angle(action.value);s.moved=true;result='Component orientation updated.';}
-  if(id==='fit'){if(!alignmentStatus(s).aligned||!s.moved)result='The component is not aligned with its virtual fixture.';else{s.fit=true;result='Virtual fit confirmed.';}}
+  if(id==='fit'){if(s.fit)result='Virtual fit already confirmed.';else if(!alignmentStatus(s).aligned||!s.moved)result='The component is not aligned with its virtual fixture.';else{s.fit=true;s.records.push({kind:'virtual fit',pose:{...s.pose}});result='Virtual fit confirmed.';}}
  }
  s.events.push({id,result});if(s.events.length>150)s.events.shift();return result;
 }
 export function trainingProgress(s){if(s.scenario==='engineering')return [s.inspected||s.measurements.length>0,s.measurements.some(r=>r.sample===0),s.measurements.some(r=>r.sample===1)];if(s.scenario==='medical')return MEDICAL_PARTS.map(p=>s.identified.includes(p));return [s.moved,alignmentStatus(s).aligned,s.fit];}
 export function trainingReport(s){const checks=trainingProgress(s),score=Math.round(100*checks.filter(Boolean).length/checks.length);return {score,passed:checks.every(Boolean),rubric:Object.fromEntries(TRAINING_SCENARIOS[s.scenario].steps.map((step,i)=>[step,checks[i]]))};}
+/** Bounded string transport for the existing classroom protocol. Validation is
+ * shared between client and server; no arbitrary object properties are applied. */
+export function parseTrainingAction(scenario,id){
+ if(typeof id!=='string'||id.length>80)return null;
+ if(scenario==='engineering'){if(id==='inspect'||id==='record')return {id};if(/^opening:(100|[0-9]{1,2})$/.test(id))return {id:'opening',value:Number(id.slice(8))};}
+ if(scenario==='medical'&&id.startsWith('identify:')&&MEDICAL_PARTS.includes(id.slice(9)))return {id:'identify',part:id.slice(9)};
+ if(scenario==='tvet'){
+  if(id==='fit')return {id};if(/^rotate:(?:[0-9]{1,3})$/.test(id)){const value=Number(id.slice(7));if(value<360)return {id:'rotate',value};}
+  if(/^move:-?\d(?:\.\d{1,3})?:-?\d(?:\.\d{1,3})?$/.test(id)){const [,x,z]=id.split(':').map(Number);if(Math.abs(x)<=1.45&&Math.abs(z)<=.65)return {id:'move',x,z};}
+ }
+ return null;
+}
+export function encodeTrainingAction(scenario,a){
+ if(!a)return null;let id=a.id;
+ if(id==='opening'&&Number.isFinite(a.value))id='opening:'+clamp(Math.round(a.value),0,100);
+ else if(id==='identify')id='identify:'+a.part;
+ else if(id==='move'&&Number.isFinite(a.x)&&Number.isFinite(a.z))id='move:'+clamp(a.x,-1.45,1.45).toFixed(3)+':'+clamp(a.z,-.65,.65).toFixed(3);
+ else if(id==='rotate'&&Number.isFinite(a.value))id='rotate:'+angle(Math.round(a.value));
+ return parseTrainingAction(scenario,id)?id:null;
+}

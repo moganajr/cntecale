@@ -26,5 +26,5 @@ const exteriorCases=[...['flask','burette','container'].map(kind=>[kind,g=>detai
 for(const [kind,build] of exteriorCases){const g=new T.Group(),active=new T.Mesh(new T.BoxGeometry(.1,.1,.1),mat);active.userData.action=kind;g.add(active);build(g);g.rotation.y=.5;g.updateMatrixWorld(true);assert.ok(g.children.length>1);assert.equal(active.userData.action,kind);assert.deepEqual(new T.Raycaster(new T.Vector3(0,2,0),new T.Vector3(0,-1,0)).intersectObjects(g.children.slice(1),true),[]);assert.ok(g.children.every(o=>o.matrixWorld.elements.every(Number.isFinite)));}
 console.log('Chemistry, gear and clean-water exterior detailing preserves original interaction targets.');
 for(const page of ['room','titration-room','physics-room','plant-room','gear-room','irrigation-room'])assert.match(readFileSync(new URL('../'+page+'.html',import.meta.url),'utf8'),/VISUAL PREVIEW R2/);
-assert.match(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),/cnte-vsl-applied-skills-r3/);
+assert.match(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),/cnte-vsl-applied-skills-live-r3/);
 console.log('Visible preview release label and cache revision verified for all six rooms.');

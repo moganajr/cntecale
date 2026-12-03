@@ -1,4 +1,4 @@
-export const LABS=Object.freeze({physics:'Physics · DC circuits',water:'Foundations · water measurement',chemistry:'Chemistry · virtual titration',plant:'Biology · synthetic plant microscopy',engineering:'Engineering · hand-crank gear trainer',irrigation:'Agriculture · clean-water irrigation trainer'});
+export const LABS=Object.freeze({physics:'Physics · DC circuits',water:'Foundations · water measurement',chemistry:'Chemistry · virtual titration',plant:'Biology · synthetic plant microscopy',engineering:'Engineering · hand-crank gear trainer',irrigation:'Agriculture · clean-water irrigation trainer','training-engineering':'Applied skills · dimensional measurement','training-medical':'Applied skills · nonclinical equipment orientation','training-tvet':'Applied skills · component alignment'});
 export const KEY='cnte-vsl-aggregate-reports-v1';
 const validId=id=>typeof id==='string'&&/^[a-f0-9-]{36}$/i.test(id);
 const validLab=lab=>Object.hasOwn(LABS,lab);
