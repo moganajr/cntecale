@@ -1,5 +1,5 @@
 import * as T from '../node_modules/three/build/three.module.js';
-import {createLabMaterials,decorateLaboratory,detailStation,attachRoomPresentation} from './labPresentation.js';
+import {createLabMaterials,decorateLaboratory,detailStation,detailGearExterior,detailCrankExterior,attachRoomPresentation} from './labPresentation.js';
 import {attachSpatialClassroom} from './spatialClassroomClient.js';
 import {createDemonstrator} from './roomAvatar.js';
 import {bindRoomDrag,createApparatusPreview,gearDropAction,createQuarterTurnGesture} from './directManipulation.js';
@@ -23,9 +23,9 @@ const storage=station('store',-4,-3.6,3.2,'COMPONENT STORAGE');box(storage,3.2,.
 const safety=station('safety',4,-3.6,2.8,'MODEL SAFETY CHECK');box(safety,.48,.07,.35,green,0,1.15,0);label(safety,'UNPOWERED',0,1.2,0,.9,.2,-Math.PI/2);
 const bench=station('bench',0,-.8,3.8,'GEAR TRAINING BOARD',1.9);box(bench,2.65,.12,1.55,steel,-.35,1.14,0);cyl(bench,.09,.23,black,-.83,1.3,0);cyl(bench,.09,.23,black,.15,1.3,0);
 const home={driver:[-5,1.22,-3.25],driven:[-4,1.98,-3.25],crank:[-3,1.22,-3.25],spare:[-3,1.98,-3.25]},dock={driver:[-.83,1.34,-.8],driven:[.15,1.34,-.8],crank:[-.83,1.52,-.8],spare:[.15,1.34,-.8]};
-function gear(id,r,n,m){const g=objects[id]=group(id,...home[id]),a=new T.Group();g.add(a);spin[id]=a;cyl(a,r*.91,.15,m,0,0,0);for(let i=0;i<n;i++){const theta=i*2*Math.PI/n,o=box(a,r*.24,.16,r*.22,m,Math.sin(theta)*r,0,Math.cos(theta)*r);o.rotation.y=theta;if(id==='driven'&&i===3)faultTooth=o;}cyl(a,r*.28,.18,steel,0,0,0);box(a,.07,.025,r*.73,black,0,.097,r*.2);return g}
+function gear(id,r,n,m){const g=objects[id]=group(id,...home[id]),a=new T.Group();g.add(a);spin[id]=a;cyl(a,r*.91,.15,m,0,0,0);for(let i=0;i<n;i++){const theta=i*2*Math.PI/n,o=box(a,r*.24,.16,r*.22,m,Math.sin(theta)*r,0,Math.cos(theta)*r);o.rotation.y=theta;if(id==='driven'&&i===3)faultTooth=o;}cyl(a,r*.28,.18,steel,0,0,0);box(a,.07,.025,r*.73,black,0,.097,r*.2);detailGearExterior(T,a,palette,r);return g}
 gear('driver',.32,12,blue);gear('driven',.64,24,gold);gear('spare',.64,24,mat('#4dbda7',{metalness:.35}));
-const crank=objects.crank=group('crank',...home.crank);spin.crank=new T.Group();crank.add(spin.crank);cyl(spin.crank,.10,.12,green,0,0,0);box(spin.crank,.44,.08,.10,green,.17,.05,0);cyl(spin.crank,.075,.22,black,.36,.15,0);
+const crank=objects.crank=group('crank',...home.crank);spin.crank=new T.Group();crank.add(spin.crank);cyl(spin.crank,.10,.12,green,0,0,0);box(spin.crank,.44,.08,.10,green,.17,.05,0);cyl(spin.crank,.075,.22,black,.36,.15,0);detailCrankExterior(T,spin.crank,palette);
 function pad(id,x,text,color){const g=group(id,x,1.15,-.02);box(g,.7,.1,.27,color,0,0,0);label(g,text,0,.06,0,.66,.22,-Math.PI/2)}
 const dockMarker=mesh(scene,new T.RingGeometry(.34,.40,48),new T.MeshBasicMaterial({color:0x34efac,side:T.DoubleSide,depthTest:false}),0,1.26,0);dockMarker.rotation.x=-Math.PI/2;dockMarker.visible=false;dockMarker.renderOrder=3;const dockArrow=mesh(scene,new T.BoxGeometry(.06,.025,.48),new T.MeshBasicMaterial({color:0x34efac,depthTest:false}),0,1.37,0);dockArrow.visible=false;dockArrow.renderOrder=4;pad('test',-1.3,'ENABLE',green);pad('stop',-.48,'STOP',mat('#c64e49'));pad('record',1.45,'RECORD',blue);pad('inspect',.45,'INSPECT',steel);
 const rig=createDemonstrator(T,scene),avatar=rig.root,hand=rig.hand;avatar.position.set(0,0,3.7);avatar.rotation.y=Math.PI;const presentation=attachRoomPresentation(T,{camera,rig,avatar,clearClose:()=>{close=false;},rotateIds:['left','right']});

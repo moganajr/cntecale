@@ -49,6 +49,38 @@ export function detailPhysicsInstrument(T,group,materials,kind){
   for(const x of [-.075,0,.075])box(.025,.016,.095,kind==='r1'?dark:trim,x,.193,-.18);
  }
 }
+/** Cosmetic accents for the existing virtual chemistry glassware and containers. */
+export function detailChemistryExterior(T,group,materials,kind){
+ const {glass,steel,dark,trim}=materials;
+ const ring=(r,t,y,m=glass)=>{const o=visualMesh(T,group,new T.TorusGeometry(r,t,8,40),m,0,y,0);o.rotation.x=Math.PI/2;return o;};
+ if(kind==='flask'){ring(.146,.009,.82);ring(.35,.007,.075);ring(.134,.005,.65);}
+ else if(kind==='burette'){ring(.087,.006,2.06);ring(.085,.004,.21);}
+ else if(kind==='container'){
+  ring(.242,.008,.035);ring(.242,.006,.46);ring(.132,.007,.49,steel);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;const rib=visualMesh(T,group,new T.BoxGeometry(.017,.12,.012),dark,Math.sin(a)*.129,.56,Math.cos(a)*.129);rib.rotation.y=a;}
+  visualMesh(T,group,new T.CylinderGeometry(.126,.126,.012,32),trim,0,.65,0);
+ }
+}
+/** Gear face detailing is attached to the existing rotating group. Teeth, faults
+ * and engagement geometry are untouched. */
+export function detailGearExterior(T,group,materials,radius){
+ const {steel,dark}=materials;
+ for(const [r,t,y,m] of [[radius*.69,.009,.081,steel],[radius*.38,.009,.086,dark]]){const ring=visualMesh(T,group,new T.TorusGeometry(r,t,8,48),m,0,y,0);ring.rotation.x=Math.PI/2;}
+ for(let i=0;i<5;i++){const a=i*2*Math.PI/5,r=radius*.51;visualMesh(T,group,new T.CylinderGeometry(radius*.048,radius*.048,.009,12),dark,Math.sin(a)*r,.081,Math.cos(a)*r);}
+}
+export function detailCrankExterior(T,group,materials){
+ const {steel,dark}=materials;
+ for(let i=0;i<5;i++){const o=visualMesh(T,group,new T.TorusGeometry(.077,.005,8,24),steel,.36,.06+i*.035,0);o.rotation.x=Math.PI/2;}
+ visualMesh(T,group,new T.CylinderGeometry(.078,.078,.018,24),dark,.36,.265,0);
+}
+/** Clean-water trainer exterior accents, independent of the water model. */
+export function detailWaterTrainerExterior(T,group,materials,kind){
+ const {steel,dark,glass,trim}=materials;
+ if(kind==='line'){for(const x of [-.42,.42]){const o=visualMesh(T,group,new T.TorusGeometry(.106,.012,8,32),steel,x,0,0);o.rotation.y=Math.PI/2;}}
+ else if(kind==='valve'){for(const x of [-.17,.17]){const o=visualMesh(T,group,new T.TorusGeometry(.122,.009,8,32),steel,x,0,0);o.rotation.y=Math.PI/2;}visualMesh(T,group,new T.CylinderGeometry(.079,.079,.035,24),dark,0,.14,0);}
+ else if(kind==='insert'||kind==='spare'){for(const x of [-.165,.165])visualMesh(T,group,new T.BoxGeometry(.027,.25,.27),steel,x,0,0);}
+ else if(kind==='cup'){for(const [r,t,y,m] of [[.309,.009,.675,glass],[.309,.008,.025,steel]]){const o=visualMesh(T,group,new T.TorusGeometry(r,t,8,40),m,0,y,0);o.rotation.x=Math.PI/2;}visualMesh(T,group,new T.BoxGeometry(.012,.56,.02),trim,-.20,.33,.237);}
+}
 export function createLabMaterials(T){
  const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.58,...extra});
  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#d5dcdb';ctx.fillRect(0,0,128,128);let seed=83;for(let i=0;i<2200;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%128;seed=(seed*1664525+1013904223)>>>0;const y=seed%128;ctx.fillStyle=i%2?'#bfcacb33':'#f4f8f744';ctx.fillRect(x,y,1+(i%2),1)}const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(10,8);

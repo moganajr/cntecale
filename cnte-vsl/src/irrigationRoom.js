@@ -1,6 +1,6 @@
 import * as T from '../node_modules/three/build/three.module.js';
 import {bindRoomDrag,createApparatusPreview,irrigationDropAction,dialDetent} from './directManipulation.js';
-import {createLabMaterials,decorateLaboratory,detailStation,attachRoomPresentation} from './labPresentation.js';
+import {createLabMaterials,decorateLaboratory,detailStation,detailWaterTrainerExterior,attachRoomPresentation} from './labPresentation.js';
 import {attachSpatialClassroom} from './spatialClassroomClient.js';
 import {createDemonstrator} from './roomAvatar.js';
 import {planRoomRoute} from './roomNavigation.js';
@@ -20,10 +20,10 @@ const storage=station('store',-4,-3.6,3.2,'EQUIPMENT STORAGE');box(storage,3.2,.
 const safety=station('safety',4,-3.6,2.8,'MODEL SAFETY CHECK');label(safety,'CLEAN WATER',0,1.15,0,1.5,.25,-Math.PI/2);
 const bench=station('bench',0,-.8,3.8,'IRRIGATION TRAINING BENCH',1.9);box(bench,3.35,.08,1.5,steel,0,1.14,0);const tank=cyl(bench,.42,.86,clear,-1.23,1.64,-.3);cyl(bench,.39,.64,blue,-1.23,1.53,-.3);label(bench,'WATER',-1.23,1.85,.15,.75,.22);box(bench,.45,.11,.3,steel,-.8,1.2,-.3);
 const home={line:[-5,1.22,-3.25],valve:[-4,1.22,-3.25],cup:[-3,1.22,-3.25],insert:[-5,1.99,-3.25],spare:[-3,1.99,-3.25]},dock={line:[-.54,1.33,-1.1],valve:[.1,1.34,-1.1],insert:[.63,1.34,-1.1],spare:[.63,1.34,-1.1],cup:[1.23,1.25,-.55]};
-const make=id=>objects[id]=group(id,...home[id]);const line=make('line');box(line,.9,.13,.13,blue,0,0,0);for(const x of [-.42,.42])box(line,.14,.20,.20,steel,x,0,0);
-const valve=make('valve');box(valve,.36,.25,.25,gold,0,0,0);const handle=box(valve,.42,.08,.11,green,0,.19,0);handle.userData.action='valve-handle';cyl(valve,.06,.18,steel,0,.1,0);const flowIndicator=new T.MeshStandardMaterial({color:0x53676b,roughness:.3,emissive:0x000000});cyl(valve,.045,.03,flowIndicator,0,.14,.105);
-const insert=make('insert');box(insert,.36,.24,.26,clear,0,0,0);const blockage=box(insert,.18,.19,.19,red,.01,0,0);const spare=make('spare');box(spare,.36,.24,.26,green,0,0,0);
-const cup=make('cup');cyl(cup,.31,.68,clear,0,.34,0);cyl(cup,.31,.04,steel,0,.02,0);for(let i=1;i<=5;i++){box(cup,.12,.012,.012,dark,.075,i*.12+.04,.299);label(cup,String(i*20),.20,i*.12+.04,.305,.10,.055);}const liquid=cyl(cup,.28,1,blue,0,.02,0);liquid.scale.y=.001;liquid.visible=false;
+const make=id=>objects[id]=group(id,...home[id]);const line=make('line');box(line,.9,.13,.13,blue,0,0,0);for(const x of [-.42,.42])box(line,.14,.20,.20,steel,x,0,0);detailWaterTrainerExterior(T,line,palette,'line');
+const valve=make('valve');box(valve,.36,.25,.25,gold,0,0,0);const handle=box(valve,.42,.08,.11,green,0,.19,0);handle.userData.action='valve-handle';cyl(valve,.06,.18,steel,0,.1,0);const flowIndicator=new T.MeshStandardMaterial({color:0x53676b,roughness:.3,emissive:0x000000});cyl(valve,.045,.03,flowIndicator,0,.14,.105);detailWaterTrainerExterior(T,valve,palette,'valve');
+const insert=make('insert');box(insert,.36,.24,.26,clear,0,0,0);const blockage=box(insert,.18,.19,.19,red,.01,0,0);const spare=make('spare');box(spare,.36,.24,.26,green,0,0,0);detailWaterTrainerExterior(T,insert,palette,'insert');detailWaterTrainerExterior(T,spare,palette,'spare');
+const cup=make('cup');cyl(cup,.31,.68,clear,0,.34,0);cyl(cup,.31,.04,steel,0,.02,0);for(let i=1;i<=5;i++){box(cup,.12,.012,.012,dark,.075,i*.12+.04,.299);label(cup,String(i*20),.20,i*.12+.04,.305,.10,.055);}const liquid=cyl(cup,.28,1,blue,0,.02,0);liquid.scale.y=.001;liquid.visible=false;detailWaterTrainerExterior(T,cup,palette,'cup');
 const outlet=mesh(scene,new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.80,1.34,-1.1),new T.Vector3(1.23,1.34,-1.1),new T.Vector3(1.23,2.25,-1.1),new T.Vector3(1.23,2.25,-.55)]),24,.055,8,false),steel,0,0,0);outlet.visible=false;
 const stream=mesh(scene,new T.CylinderGeometry(.035,.035,.53,16),blue,1.23,1.99,-.55);stream.visible=false;
 function pad(id,x,t,m){const g=group(id,x,1.15,-.02);box(g,.65,.1,.26,m,0,0,0);label(g,t,0,.06,0,.62,.22,-Math.PI/2)}
