@@ -138,3 +138,18 @@ export function irrigationDropAction(state,item,target){
  if(destination==='bench'&&item==='insert'&&state.items.spare==='bench')return null;
  return destination;
 }
+
+/** Routes only the existing introductory chemistry model's virtual objects.
+ * Preparation, quantities and assessment remain in the experiment engine. */
+export function titrationDropAction(s,item,target){
+ if(!s.ppe||s.held&&s.held!==item||!['flask','burette','sample','reference','indicator'].includes(item))return null;
+ if(!['store','bench','held'].includes(s[item]))return null;
+ if(item==='flask'&&s.sampleMl||item==='burette'&&s.filled)return null;
+ if(target?.startsWith('read:')||target==='valve')target='burette';
+ if(target==='store'&&s[item]!=='store')return 'store';
+ if(target==='bench'&&['flask','burette'].includes(item)&&s[item]!=='bench')return 'bench';
+ if(target==='flask'&&s.flask==='bench'&&(item==='sample'&&!s.sampleMl||item==='indicator'&&s.sampleMl&&!s.indicatorAdded))return 'flask';
+ if(target==='burette'&&s.burette==='bench'&&item==='reference'&&!s.filled)return 'burette';
+ return null;
+}
+export const canHoldTitrationValve=s=>!!(s.ppe&&s.filled&&s.inspected&&s.indicatorAdded&&s.sampleMl&&!s.held&&!s.records.length&&s.delivered<50);

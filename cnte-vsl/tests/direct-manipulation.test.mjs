@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction,dialDetent,irrigationDropAction} from '../src/directManipulation.js';
+import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction,dialDetent,irrigationDropAction,titrationDropAction,canHoldTitrationValve} from '../src/directManipulation.js';
 import {newRoom,roomAction} from '../src/roomState.js';
 import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
 const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
@@ -71,3 +71,10 @@ assert.equal(irrigationDropAction({...irrig,faultMode:true,items:{...irrig.items
 assert.equal(irrigationDropAction({...irrig,faultMode:true,diagnosed:true,items:{...irrig.items,insert:'bench'}},'insert','store'),'store');
 assert.equal(dialDetent(['low','high'],'low',45,45),'high');assert.equal(dialDetent(['low','high'],'high',-45,45),'low');
 console.log('Clean-water workshop: valve detents, drag placement and fault challenge gates passed.');
+const chemistry=freshSpatial('chemistry');assert.equal(titrationDropAction(chemistry,'flask','bench'),null);assert.equal(canHoldTitrationValve(chemistry),false);
+applySpatialAction('chemistry',chemistry,{id:'safety'});assert.equal(titrationDropAction(chemistry,'flask','bench'),'bench');assert.equal(titrationDropAction(chemistry,'sample','bench'),null);
+for(const id of ['flask','bench','burette','bench'])applySpatialAction('chemistry',chemistry,{id});
+assert.equal(titrationDropAction(chemistry,'flask','bench'),null);assert.equal(titrationDropAction(chemistry,'sample','flask'),'flask');assert.equal(titrationDropAction(chemistry,'reference','read:20'),'burette');
+assert.equal(titrationDropAction(chemistry,'indicator','flask'),null);assert.equal(titrationDropAction({...chemistry,held:'sample'},'reference','burette'),null);
+const ready={...chemistry,sampleMl:25,filled:true,indicatorAdded:true,inspected:true};assert.equal(canHoldTitrationValve(ready),true);assert.equal(canHoldTitrationValve({...ready,held:'sample'}),false);assert.equal(canHoldTitrationValve({...ready,delivered:50}),false);assert.equal(titrationDropAction(ready,'flask','store'),null);assert.equal(titrationDropAction(ready,'burette','store'),null);
+console.log('Introductory chemistry: virtual apparatus routing and stopcock interaction gates passed.');
