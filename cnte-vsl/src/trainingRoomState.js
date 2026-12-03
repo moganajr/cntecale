@@ -71,3 +71,19 @@ export function advanceBlockTransfer(state,event,target){
  if(event==='cancel'&&state.phase!=='idle')return {...state,phase:'idle',target:null};
  return state;
 }
+
+export const HANDLING_ITEMS=Object.freeze(['block','spool']);
+export function newHandlingInventory(){return {items:{block:'store',spool:'store'},held:null,phase:'idle',item:null,target:null};}
+export function advanceHandling(state,event,item,target){
+ if(event==='select'&&state.phase==='idle'&&HANDLING_ITEMS.includes(item)&&['store','bench'].includes(target)){
+  if(state.held?state.held!==item:state.items[item]!==target)return state;
+  return {...state,phase:'approach',item,target};
+ }
+ if(event==='arrive'&&state.phase==='approach')return {...state,phase:'reach'};
+ if(event==='contact'&&state.phase==='reach'){
+  const picked=state.held===null,location=picked?'hand':state.target;
+  return {...state,items:{...state.items,[state.item]:location},held:picked?state.item:null,phase:'idle',item:null,target:null};
+ }
+ if(event==='cancel'&&state.phase!=='idle')return {...state,phase:'idle',item:null,target:null};
+ return state;
+}

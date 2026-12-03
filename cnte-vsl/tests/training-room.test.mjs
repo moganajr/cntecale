@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
-import {TRAINING_SCENARIOS,MEDICAL_PARTS,newTrainingRoom,trainingAction,trainingReport,alignmentStatus,encodeTrainingAction,parseTrainingAction,projectTrainingDrag,newBlockTransfer,advanceBlockTransfer} from '../src/trainingRoomState.js';
+import {TRAINING_SCENARIOS,MEDICAL_PARTS,newTrainingRoom,trainingAction,trainingReport,alignmentStatus,encodeTrainingAction,parseTrainingAction,projectTrainingDrag,newBlockTransfer,advanceBlockTransfer,HANDLING_ITEMS,newHandlingInventory,advanceHandling} from '../src/trainingRoomState.js';
 import {freshSpatial,applySpatialAction,spatialAssessment,SPATIAL_LABS} from '../src/spatialClassroomCore.js';
 import {LABS,aggregateReport} from '../src/reportArchive.js';
 import {createTrainingAsset} from '../src/trainingAssets.js';
 import {createDemonstrator} from '../src/roomAvatar.js';
+import {planRoomRoute,clearSegment,ROOM_OBSTACLES} from '../src/roomNavigation.js';
 let transfer=newBlockTransfer();
 assert.equal(advanceBlockTransfer(transfer,'select','bench'),transfer);
 assert.equal(advanceBlockTransfer(transfer,'contact'),transfer);
@@ -18,6 +19,20 @@ transfer=advanceBlockTransfer(transfer,'select','bench');
 transfer=advanceBlockTransfer(transfer,'arrive');
 transfer=advanceBlockTransfer(transfer,'contact');assert.equal(transfer.location,'bench');
 const rig=createDemonstrator(T,new T.Scene()),target=new T.Vector3(-3.05,1.20,.08);
+let inventory=newHandlingInventory();assert.deepEqual(inventory.items,{block:'store',spool:'store'});
+assert.equal(advanceHandling(inventory,'select','unknown','store'),inventory);
+assert.equal(advanceHandling(inventory,'select','block','bench'),inventory);
+function transferItem(state,item,target){return advanceHandling(advanceHandling(advanceHandling(state,'select',item,target),'arrive'),'contact');}
+for(const item of HANDLING_ITEMS){
+ inventory=transferItem(inventory,item,'store');assert.equal(inventory.held,item);assert.equal(inventory.items[item],'hand');
+ const other=HANDLING_ITEMS.find(k=>k!==item);assert.equal(advanceHandling(inventory,'select',other,'store'),inventory);
+ assert.equal(advanceHandling(inventory,'contact'),inventory);
+ inventory=transferItem(inventory,item,'bench');assert.equal(inventory.held,null);assert.equal(inventory.items[item],'bench');
+}
+for(const item of HANDLING_ITEMS){inventory=transferItem(inventory,item,'bench');inventory=transferItem(inventory,item,'store');}
+assert.deepEqual(inventory,newHandlingInventory());
+const obstacles=[...ROOM_OBSTACLES,{minX:-4.12,maxX:-2.58,minZ:-.59,maxZ:.38}];
+for(const x of [-3.65,-3.05,-1.66,1.66]){const goal=[x+.273,.54],path=planRoomRoute([-2.2,.75],goal,obstacles);assert.ok(path.length);let last=[-2.2,.75];for(const p of path){assert.ok(clearSegment(last,p,obstacles));last=p;}assert.deepEqual(last,goal);rig.root.position.set(goal[0],0,goal[1]);rig.root.rotation.y=Math.PI;rig.pose(.5,{contact:new T.Vector3(x,1.20,.08)});assert.ok(rig.hand.getWorldPosition(new T.Vector3()).distanceTo(new T.Vector3(x,1.20,.08))<.001);}
 rig.root.position.set(-3.05+.273,0,.54);rig.root.rotation.y=Math.PI;rig.pose(1,{contact:target});
 assert.ok(rig.hand.getWorldPosition(new T.Vector3()).distanceTo(target)<.001);
 const carried=new T.Group();rig.hand.add(carried);rig.pose(1.08,{walking:true,holding:true});
