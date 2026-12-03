@@ -1,8 +1,25 @@
 /** Reusable, original visual layer for CNTE-VSL. The scene contains no procedure logic. */
+/** Deterministic, low-resolution surface textures; no external downloads needed. */
+export function labSurfaceTexture(T,kind){
+ const size=128,data=new Uint8Array(size*size*4);let seed=713;
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let y=0;y<size;y++){const grain=random()-.5;for(let x=0;x<size;x++){const noise=random()-.5;const i=(y*size+x)*4;
+  const value=kind==='steel'?225+grain*25+noise*5:kind==='counter'?225+noise*13+Math.sin(x*.19+y*.14)*4:238+noise*8;
+  data[i]=data[i+1]=data[i+2]=Math.round(value);data[i+3]=255;
+ }}
+ const texture=new T.DataTexture(data,size,size,T.RGBAFormat);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.repeat.set(kind==='steel'?3:2,kind==='steel'?1:2);texture.needsUpdate=true;return texture;
+}
+/** Small procedural reflection map: broad window and overhead light highlights.
+ * It changes only reflections, not the background or the interactive scene. */
+export function labReflectionMap(T){
+ const w=256,h=128,data=new Uint8Array(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=x/w,v=y/h;const upper=Math.max(0,1-v*2);const window=Math.exp(-((u-.27)**2/.009+(v-.39)**2/.008));const ceiling=Math.exp(-((v-.16)**2)/.004)*(Math.sin(u*Math.PI*6)**12);const i=(y*w+x)*4;const brightness=66+upper*45+window*114+ceiling*74;data[i]=Math.min(255,brightness*.94);data[i+1]=Math.min(255,brightness);data[i+2]=Math.min(255,brightness*1.06);data[i+3]=255;}
+ const texture=new T.DataTexture(data,w,h,T.RGBAFormat);texture.colorSpace=T.SRGBColorSpace;texture.mapping=T.EquirectangularReflectionMapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;return texture;
+}
 export function createLabMaterials(T){
  const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.58,...extra});
  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#d5dcdb';ctx.fillRect(0,0,128,128);let seed=83;for(let i=0;i<2200;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%128;seed=(seed*1664525+1013904223)>>>0;const y=seed%128;ctx.fillStyle=i%2?'#bfcacb33':'#f4f8f744';ctx.fillRect(x,y,1+(i%2),1)}const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(10,8);
- return {wall:material('#e8edeb'),floor:material('#ffffff',{map:texture,roughness:.66}),counter:material('#38494c',{roughness:.35}),cabinet:material('#bac7c7'),door:material('#dce5e4'),steel:material('#a4b5b8',{metalness:.7,roughness:.27}),dark:material('#53676b'),glass:material('#c9e7eb',{transparent:true,opacity:.24,roughness:.12,depthWrite:false,side:T.DoubleSide}),trim:material('#f5f7f5')};
+ return {wall:material('#e8edeb',{map:labSurfaceTexture(T,'wall'),roughness:.86}),floor:material('#ffffff',{map:texture,roughness:.66}),counter:material('#38494c',{map:labSurfaceTexture(T,'counter'),roughness:.42}),cabinet:material('#bac7c7'),door:material('#dce5e4'),steel:material('#a4b5b8',{map:labSurfaceTexture(T,'steel'),metalness:.57,roughness:.32}),dark:material('#53676b'),glass:material('#c9e7eb',{transparent:true,opacity:.24,roughness:.12,depthWrite:false,side:T.DoubleSide}),trim:material('#f5f7f5')};
 }
 export function decorateLaboratory(T,scene,palette,{rearWindow=false}={}){
  const {wall,counter,cabinet,door,steel,dark,glass,trim}=palette;
@@ -10,10 +27,11 @@ export function decorateLaboratory(T,scene,palette,{rearWindow=false}={}){
  const box=(p,w,h,d,m,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z);
  const cylinder=(p,r,h,m,x,y,z)=>mesh(p,new T.CylinderGeometry(r,r,h,20),m,x,y,z);
  const panelLight=new T.MeshBasicMaterial({color:0xf2fbff});
+ if(!scene.environment){scene.environment=labReflectionMap(T);scene.environmentIntensity=.48;}
  // Baseboards and overhead suspended luminaires; no roof obscures overview mode.
  box(scene,12.8,.16,.08,dark,0,.11,-4.85);box(scene,.08,.16,9.6,dark,-6.38,.11,0);
  if(rearWindow){const pane=new T.MeshStandardMaterial({color:'#a9c9d5',roughness:.28});box(scene,5.55,2,.10,dark,.25,2.8,-4.88);box(scene,5.35,1.8,.11,pane,.25,2.8,-4.80);for(const x of [-1.5,.25,2])box(scene,.065,1.8,.14,trim,x,2.8,-4.72);box(scene,5.35,.065,.14,trim,.25,2.8,-4.72);}
- for(const x of [-3.6,0,3.6]){box(scene,1.65,.11,.62,dark,x,4.42,-2.85);box(scene,1.48,.032,.48,panelLight,x,4.35,-2.85);}
+ for(const x of [-3.6,0,3.6]){box(scene,1.65,.11,.62,dark,x,4.42,-2.85);box(scene,1.48,.032,.48,panelLight,x,4.35,-2.85);for(const dx of [-.58,.58])cylinder(scene,.018,.24,steel,x+dx,4.56,-2.85);for(const dz of [-.27,.27])box(scene,1.56,.035,.035,trim,x,4.38,-2.85+dz);}
  // Rear counter/cabinets are behind the traversable aisle. No interactive apparatus is duplicated.
  const back=new T.Group();back.position.set(0,0,-4.32);scene.add(back);
  box(back,4.9,.91,.70,cabinet,0,.49,0);box(back,5.03,.10,.80,counter,0,1.01,0);
@@ -26,6 +44,8 @@ export function decorateLaboratory(T,scene,palette,{rearWindow=false}={}){
  // Utility rails and safety-themed signage (non-procedural).
  box(scene,2.6,.09,.08,steel,-6.33,1.48,.2);for(let i=0;i<4;i++)box(scene,.05,.15,.15,dark,-6.28,1.49,-.8+i*.6);
  const wallAccent=box(scene,.035,.58,1.4,panelLight,-6.36,2.45,2.6);wallAccent.castShadow=false;
+ // Non-interactive wall panels, well outside the workspace and walking aisle.
+ for(const z of [-1.7,-.15,1.4]){box(scene,.045,1.05,1.18,trim,-6.34,2.77,z);box(scene,.045,.055,1.05,steel,-6.30,3.20,z);for(let i=0;i<3;i++)box(scene,.028,.018,.88,dark,-6.305,2.49+i*.18,z);}
  // A pair of stools tucked behind the rear counter; they do not obstruct the aisle.
  for(const x of [-1.55,1.55]){const g=new T.Group();g.position.set(x,0,-3.75);scene.add(g);cylinder(g,.31,.07,dark,0,.44,0);for(const dx of [-.18,.18])for(const dz of [-.18,.18])box(g,.045,.40,.045,steel,dx,.22,dz);}
  return {box,cylinder};
@@ -33,7 +53,7 @@ export function decorateLaboratory(T,scene,palette,{rearWindow=false}={}){
 export function detailStation(T,group,palette,width,depth,{compact=false}={}){
  const {door,steel,dark}=palette,mesh=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o};
  const count=Math.max(2,Math.round(width/.85));const panel=width/count;
- for(let i=0;i<count;i++){const x=-width/2+panel*(i+.5);mesh(panel-.06,compact?.46:.68,.045,door,x,compact?.39:.50,depth/2+.027);mesh(Math.min(.29,panel*.55),.045,.076,steel,x,compact?.55:.76,depth/2+.068);}
+ for(let i=0;i<count;i++){const x=-width/2+panel*(i+.5),pullWidth=Math.min(.29,panel*.55),pullY=compact?.55:.76;mesh(panel-.06,compact?.46:.68,.045,door,x,compact?.39:.50,depth/2+.027);mesh(pullWidth,.032,.038,steel,x,pullY,depth/2+.086);for(const dx of [-pullWidth*.4,pullWidth*.4])mesh(.038,.036,.072,steel,x+dx,pullY,depth/2+.061);}
  mesh(width-.14,.10,.06,dark,0,.12,depth/2+.031);
 }
 /** Eye camera offset is relative to the demonstrator's actual forward direction. */

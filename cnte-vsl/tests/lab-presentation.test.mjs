@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {eyeCameraPose,guideStep,decorateLaboratory,detailStation} from '../src/labPresentation.js';
+import {eyeCameraPose,guideStep,decorateLaboratory,detailStation,labSurfaceTexture,labReflectionMap} from '../src/labPresentation.js';
 import {createDemonstrator} from '../src/roomAvatar.js';
 const avatar=new T.Group();avatar.position.set(0,0,3.7);avatar.rotation.y=Math.PI;let p=eyeCameraPose(T,avatar);assert.equal(p.position.y,1.66);assert.ok(p.look.z<p.position.z);assert.ok(p.look.y<p.position.y);p=eyeCameraPose(T,avatar,Math.PI/2);assert.ok(p.look.x<p.position.x);assert.ok(Math.abs(p.look.z-p.position.z)<1e-9);
 assert.deepEqual(guideStep({targetMl:50},[true,true,false,false,false],false),{completed:2,total:6,current:3,finished:false,target:50});assert.equal(guideStep({targetMl:50},[true,true,true,true,true],true).finished,true);
@@ -16,3 +16,6 @@ const held=rig.hand.position.clone();rig.pose(2,{holding:true,gesture:'reach',pr
 rig.pose(2.1,{gesture:'pour'});assert.ok(rig.hand.position.y>1);
 rig.setEyeView(true);assert.ok(rig.root.children.some(o=>!o.visible));rig.setEyeView(false);assert.ok(rig.root.children.every(o=>o.visible));
 console.log('Articulated demonstrator: visual geometry, gait transitions, gesture anchor and eye-view checks passed.');
+const brushed=labSurfaceTexture(T,'steel'),counterSurface=labSurfaceTexture(T,'counter');assert.equal(brushed.image.width,128);assert.equal(brushed.image.data.length,128*128*4);assert.deepEqual(brushed.image.data,labSurfaceTexture(T,'steel').image.data);assert.notDeepEqual(brushed.image.data,counterSurface.image.data);assert.equal(brushed.colorSpace,T.SRGBColorSpace);assert.ok(brushed.generateMipmaps);
+const reflections=labReflectionMap(T);assert.equal(reflections.mapping,T.EquirectangularReflectionMapping);assert.equal(reflections.image.data.length,256*128*4);assert.ok(scene.environment);assert.equal(scene.environmentIntensity,.48);assert.equal(scene.background,null);
+console.log('Laboratory materials: deterministic textures, reflection environment and unchanged background passed.');
