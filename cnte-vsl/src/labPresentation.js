@@ -16,6 +16,39 @@ export function labReflectionMap(T){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=x/w,v=y/h;const upper=Math.max(0,1-v*2);const window=Math.exp(-((u-.27)**2/.009+(v-.39)**2/.008));const ceiling=Math.exp(-((v-.16)**2)/.004)*(Math.sin(u*Math.PI*6)**12);const i=(y*w+x)*4;const brightness=66+upper*45+window*114+ceiling*74;data[i]=Math.min(255,brightness*.94);data[i+1]=Math.min(255,brightness);data[i+2]=Math.min(255,brightness*1.06);data[i+3]=255;}
  const texture=new T.DataTexture(data,w,h,T.RGBAFormat);texture.colorSpace=T.SRGBColorSpace;texture.mapping=T.EquirectangularReflectionMapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;return texture;
 }
+/** Decorative geometry is deliberately excluded from pointer picking. */
+function visualMesh(T,parent,geometry,material,x,y,z){const o=new T.Mesh(geometry,material);o.position.set(x,y,z);o.castShadow=false;o.receiveShadow=true;o.raycast=()=>{};parent.add(o);return o;}
+/** Add molded glass highlights and an inert foot to the existing vessel model.
+ * The scale, capacity and liquid geometry remain authoritative in the room. */
+export function detailGlassVessel(T,group,materials,{kind='beaker'}={}){
+ const glass=materials.glass,dark=materials.dark;
+ const ring=(r,t,x,y,z,m=glass)=>{const o=visualMesh(T,group,new T.TorusGeometry(r,t,10,48),m,x,y,z);o.rotation.x=Math.PI/2;return o;};
+ if(kind==='beaker'){
+  ring(.232,.008,0,.025,0);ring(.245,.006,0,.43,0);
+  // Small molded lip, outside the existing rim; never duplicates a selectable object.
+  const lip=visualMesh(T,group,new T.TorusGeometry(.063,.009,8,24,Math.PI),glass,.25,.475,0);lip.rotation.set(Math.PI/2,0,-Math.PI/2);lip.scale.set(1,.72,1);
+ }else if(kind==='cylinder'){
+  ring(.238,.012,0,.025,0,dark);ring(.116,.009,0,.095,0);ring(.11,.005,0,.92,0);
+  visualMesh(T,group,new T.CylinderGeometry(.25,.265,.025,8),dark,0,.018,0);
+ }
+}
+/** Exterior styling only; keep all existing display, terminal and switch hitboxes. */
+export function detailPhysicsInstrument(T,group,materials,kind){
+ const {steel,dark,trim,counter}=materials;
+ const box=(w,h,d,m,x,y,z)=>visualMesh(T,group,new T.BoxGeometry(w,h,d),m,x,y,z);
+ box(.88,.024,.50,dark,0,.022,0);for(const x of [-.36,.36])for(const z of [-.19,.19])box(.12,.025,.095,counter,x,.009,z);
+ for(const x of [-.455,.455])box(.018,.11,.46,trim,x,.105,0);
+ for(const x of [-.31,.31]){const ring=visualMesh(T,group,new T.TorusGeometry(.077,.012,10,32),steel,x,.205,.22);ring.rotation.x=Math.PI/2;}
+ if(['supply','ammeter','voltmeter'].includes(kind)){
+  // Bezel surrounds the existing live display without covering its face.
+  for(const z of [-.022,.182])box(.62,.025,.018,dark,0,.215,z);
+  for(const x of [-.307,.307])box(.018,.025,.19,dark,x,.215,.08);
+  for(let i=0;i<5;i++)box(.11,.009,.012,dark,.14+i*.05,.189,-.24);
+ }else if(kind==='r1'||kind==='r2'){
+  for(const x of [-.34,.34])box(.075,.024,.11,steel,x,.19,-.14);
+  for(const x of [-.075,0,.075])box(.025,.016,.095,kind==='r1'?dark:trim,x,.193,-.18);
+ }
+}
 export function createLabMaterials(T){
  const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.58,...extra});
  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#d5dcdb';ctx.fillRect(0,0,128,128);let seed=83;for(let i=0;i<2200;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%128;seed=(seed*1664525+1013904223)>>>0;const y=seed%128;ctx.fillStyle=i%2?'#bfcacb33':'#f4f8f744';ctx.fillRect(x,y,1+(i%2),1)}const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(10,8);
