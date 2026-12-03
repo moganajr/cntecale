@@ -128,3 +128,29 @@ server assessment. It checks all three modes. This is a quantitative chemistry
 pilot, not an external proctoring or lockdown system. Scientific animation
 accuracy, accessibility specialist review, institutional identity and deployment
 approval remain release gates.
+
+## Phase 2A — Chemistry spatial navigation pilot
+
+The existing chemistry room now supports fixed overview, balance and flask
+views plus independent first-person and third-person navigation. WASD and
+arrow keys, or press-and-hold touch controls, move the learner within the
+room's collision-aware aisle; the student avatar is visible in third person.
+Camera movement and avatar animation are visual and never change the server
+practical state, score, attempt or deadline.
+
+A representative equipment storage rack adds selectable reference mass,
+weighing vessel and reagent props. Existing drag-and-drop routes remain
+scientifically validated and continue to send server actions in examination
+mode. The transported preview is neutral in restricted mode, with no
+correct/incorrect color hints. This is a visual storage/transport increment,
+not a separate apparatus inventory or physics engine.
+
+The flask liquid mesh follows an illustrative volume-to-height profile,
+including a small concave meniscus. The 100 mL teaching calibration aligns
+with the existing mark, and the eye-level view aligns the camera with the
+visual center of the meniscus. This does not change the numerical solution
+model or automatically confirm a student observation. Physical validation
+and measurement-uncertainty simulation remain future work.
+
+The immersive browser scenario verifies keyboard collision behavior, view
+switching, the eye-level view, storage collection and full examination scoring.

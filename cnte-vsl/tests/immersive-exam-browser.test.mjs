@@ -35,7 +35,7 @@ try{
  async function point(x,y,z){
   return evaluate(`(async()=>{const T=await import('./node_modules/three/build/three.module.js');const c=document.querySelector('#scene canvas');c.scrollIntoView({block:'center'});const r=c.getBoundingClientRect(),camera=new T.PerspectiveCamera(40,r.width/r.height,.1,100);camera.position.set(5,4.5,8);camera.lookAt(0,.8,0);camera.updateMatrixWorld();const v=new T.Vector3(${x},${y},${z}).project(camera);return {x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}})()`)
  }
- async function mouse(type,p,buttons=0){await call('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'?'none':'left',buttons,clickCount:type==='mouseMoved'?0:1})}
+ async function mouse(type,p,buttons=0){await call('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'?'none':'left',buttons,clickCount:type==='mouseMoved'?0:1});await sleep(35)}
  const ppe=await point(-3,.47,-.85);await mouse('mousePressed',ppe,1);await mouse('mouseReleased',ppe);
  await until(async()=> (await api(exam,undefined,student)).attempt.state.ppe,'3D PPE click');
  const timeOrigin=await evaluate('performance.timeOrigin'),beforeReload=(await api(exam,undefined,student)).attempt;
@@ -45,10 +45,12 @@ try{
  assert.equal(afterReload.id,beforeReload.id);assert.equal(afterReload.deadlineAt,beforeReload.deadlineAt);assert.equal(afterReload.state.ppe,true);
  await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),'PPE synchronized');
  const reference=await point(-2.85,.36,.75),balance=await point(-2,.75,0);
+ assert.deepEqual(await evaluate("[document.elementFromPoint("+reference.x+","+reference.y+")?.tagName,document.elementFromPoint("+balance.x+","+balance.y+")?.tagName]"),['CANVAS','CANVAS']);
+ await mouse('mouseMoved',reference);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('50 g reference')"),'reference hover');
  await mouse('mousePressed',reference,1);
  await mouse('mouseMoved',{x:(reference.x+balance.x)/2,y:(reference.y+balance.y)/2},1);
  await mouse('mouseMoved',balance,1);await mouse('mouseReleased',balance);
- await until(async()=> (await api(exam,undefined,student)).attempt.state.calibrated,'3D reference drag');
+ try{await until(async()=> (await api(exam,undefined,student)).attempt.state.calibrated,'3D reference drag')}catch(e){console.log('Reference drag diagnostic',reference,balance,await evaluate("document.querySelector('#feedback').textContent+' | '+document.querySelector('#scene').innerText+' | '+document.querySelector('#navigationStatus').textContent"));throw e}
  const steps=[
   ["document.querySelector('[data-action=container]').click()",s=>s.container],
   ["document.querySelector('[data-action=tare]').click()",s=>s.tared],
@@ -65,6 +67,16 @@ try{
   ["document.querySelector('[data-action=record]').click()",s=>s.records.length===1]
  ];
  for(const [i,[action,done]] of steps.entries()){await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),'controls ready');if(action==='@pour'){const water=await point(2.8,.6,-.8);await mouse('mousePressed',water,1);await mouse('mouseReleased',water)}else await evaluate(action);await until(async()=>done((await api(exam,undefined,student)).attempt.state),'step '+i)}
+ const beforeNavigation=(await api(exam,undefined,student)).attempt.state;
+ const clickView=label=>evaluate("[...document.querySelectorAll('.chemistry-view-buttons button')].find(b=>b.textContent==="+JSON.stringify(label)+").click()");
+ const position=()=>evaluate("document.querySelector('#navigationStatus').textContent");
+ await clickView('First-person');await until(async()=> (await position()).startsWith('First-person'),'first-person view');
+ await call('Input.dispatchKeyEvent',{type:'keyDown',key:'w',code:'KeyW',windowsVirtualKeyCode:87});
+ try{await until(async()=>{const z=Number((await position()).split('Z ')[1]);return z>1.7&&z<1.82},'collision-aware forward movement');await sleep(350);const z=Number((await position()).split('Z ')[1]);assert.ok(z>1.7&&z<1.82)}finally{await call('Input.dispatchKeyEvent',{type:'keyUp',key:'w',code:'KeyW',windowsVirtualKeyCode:87})}
+ await clickView('Third-person');await until(async()=> (await position()).startsWith('Third-person'),'third-person view');
+ await clickView('Eye-level meniscus');await until(async()=> (await position()).startsWith('Eye-level meniscus'),'eye-level camera');
+ assert.deepEqual((await api(exam,undefined,student)).attempt.state,beforeNavigation);
+ await clickView('Overview');
  await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),'ready to submit');
  await evaluate("window.confirm=()=>true;[...document.querySelectorAll('button')].find(b=>b.textContent==='Submit and lock').click()");
  await until(()=>evaluate("document.querySelector('#immersiveExamTimer').textContent==='Attempt locked'"),'locked');
@@ -78,12 +90,20 @@ try{
   await until(()=>evaluate("document.querySelector('.exam-panel h2')?.textContent.includes("+JSON.stringify(mode)+")&&document.body.innerText.includes('Ready to start')"),mode+' ready');
   await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Start practical').click()");
   await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),mode+' active');
-  if(mode==='guided')assert.ok(await evaluate("document.querySelector('#guide').textContent.length>0"));
+  if(mode==='guided'){
+   assert.ok(await evaluate("document.querySelector('#guide').textContent.length>0"));
+   await evaluate("document.querySelector('[data-action=ppe]').click()");await until(async()=> (await api(path+'/exam',undefined,identity)).attempt.state.ppe,'guided preparation');
+   await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),'guided apparatus ready');
+   const stored=await point(-4.43,.66,-2.65),bench=await point(-2,.75,0);
+   await mouse('mouseMoved',stored);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('Stored reference mass')"),'storage hover');
+   await mouse('mousePressed',stored,1);await mouse('mouseMoved',{x:(stored.x+bench.x)/2,y:(stored.y+bench.y)/2},1);await mouse('mouseMoved',bench,1);await mouse('mouseReleased',bench);
+   await until(async()=> (await api(path+'/exam',undefined,identity)).attempt.state.calibrated,'storage apparatus collection');
+  }
   else{
    assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');
    await evaluate("document.querySelector('.exam-panel input[type=checkbox]').click()");
    await until(()=>evaluate("document.querySelector('#guide').textContent.length>0"),'optional guidance');
   }
  }
- console.log('Immersive examination browser passed: WebGL, real canvas PPE click, reference drag and solvent delivery, accessible full practical, formal restrictions, countdown, server score 100/100, guided mode and optional independent guidance.');
+ console.log('Immersive examination browser passed: WebGL, real canvas PPE click, reference drag and solvent delivery, accessible full practical, formal restrictions, countdown, server score 100/100, guided mode, storage collection, optional independent guidance, collision-aware navigation and eye-level camera.');
 }finally{ws?.close();browser.kill();server.kill()}

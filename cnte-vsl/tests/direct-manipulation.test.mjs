@@ -20,6 +20,7 @@ preview.move(new T.Vector3(2,4,6),true);assert.equal(ghost.visible,true);assert.
 assert.deepEqual(source.position.toArray(),[3,2,1]);assert.notEqual(ghost.children[0].material,original);
 assert.equal(ghost.children[0].material.opacity,.56);assert.equal(original.opacity,1);
 preview.move(new T.Vector3(1,1,1),false);assert.equal(ghost.children[0].material.opacity,.25);
+preview.move(new T.Vector3(1,1,1),null);assert.equal(ghost.children[0].material.opacity,.45);assert.equal(ghost.children[0].material.emissive.getHex(),0);
 let disposed=0;ghost.children[0].material.addEventListener('dispose',()=>disposed++);preview.clear();
 assert.equal(stage.children.length,1);assert.equal(disposed,1);preview.clear();assert.equal(disposed,1);
 emit('pointerdown');emit('pointermove',20);canvas.dispatchEvent(Object.assign(new Event('pointercancel'),{pointerId:2}));

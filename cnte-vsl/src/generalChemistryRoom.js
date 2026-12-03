@@ -5,6 +5,8 @@ let examView={model:null,canAct:false,guidance:false};
 const guidanceAllowed=()=>!examMode||examView.guidance;
 const guideText=()=>guidanceAllowed()?chemistryGuide(state,volumetric).text:'';
 import {createDemonstrator} from './roomAvatar.js';
+import {FLASK_PROFILE,visualLiquidProfile,visualMeniscusHeight} from './chemistrySpatialView.js';
+import {createChemistryNavigation} from './chemistryNavigationClient.js';
 import {chemistryGuide} from './generalChemistryGuide.js';
 import {newVolumeStation,addVolume,readVolume,finalizeVolume} from './generalChemistryVolume.js';
 let live=null,volumetric=newVolumeStation(),animateDelivery=()=>{},cancelDelivery=()=>{};
@@ -33,7 +35,9 @@ async function buildScene(){const THREE=await import('../node_modules/three/buil
 const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,...extra});const mesh=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);scene.add(o);return o};const box=(w,h,d,m,x,y,z)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z);
 box(7,.25,2.8,mat(0x879aa6),0,.1,0);box(1.7,.48,1.25,mat(0x788e9c),-2,.47,0);const balancePan=box(1.2,.08,.8,mat(0xc5d7dc,{metalness:.7}),-2,.75,0);const vessel=mesh(new THREE.CylinderGeometry(.37,.27,.3,40,1,true),mat(0xdceef5,{transparent:true,opacity:.65,side:THREE.DoubleSide}),-2,.94,0);const powder=mesh(new THREE.CylinderGeometry(.22,.25,.07,32),mat(0xf5f1dd),-2,.84,0);
 const glass=mat(0xb9e8f1,{transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});const beaker=mesh(new THREE.CylinderGeometry(.48,.48,1.1,48,1,true),glass,0,.86,0);const liquid=mesh(new THREE.CylinderGeometry(.44,.44,.55,40),mat(0x56bfd4,{transparent:true,opacity:.55}),0,.58,0);
-const pts=[[0,0],[.42,.04],[.53,.24],[.5,.48],[.26,.76],[.12,.96],[.12,1.5]].map(([x,y])=>new THREE.Vector2(x,y));const flask=mesh(new THREE.LatheGeometry(pts,48),glass,2,.25,0);const fill=mesh(new THREE.CylinderGeometry(.37,.43,.5,40),mat(0x67c8dc,{transparent:true,opacity:.6}),2,.6,0);mesh(new THREE.TorusGeometry(.12,.012,8,32),mat(0xe4a950),2,1.45,0).rotation.x=Math.PI/2;
+const pts=FLASK_PROFILE.map(([x,y])=>new THREE.Vector2(x,y));const flask=mesh(new THREE.LatheGeometry(pts,48),glass,2,.25,0);const liquidGeometry=ml=>new THREE.LatheGeometry(visualLiquidProfile(ml).map(([r,y])=>new THREE.Vector2(r,y)),32);
+const fill=mesh(liquidGeometry(20),mat(0x67c8dc,{transparent:true,opacity:.6}),2,.25,0);let shownMl=20;
+function updateFill(ml){const rounded=Math.round(ml*10)/10;if(rounded===shownMl)return;shownMl=rounded;fill.geometry.dispose();fill.geometry=liquidGeometry(rounded)}mesh(new THREE.TorusGeometry(.12,.012,8,32),mat(0xe4a950),2,1.45,0).rotation.x=Math.PI/2;
 const interactive=[];
 function bind(o,kind,label){o.userData.operation=kind;o.userData.label=label;interactive.push(o);return o;}
 const safety=bind(box(.65,.45,.55,mat(0x49a58c),-3,.47,-.85),'ppe','PPE station');
@@ -54,16 +58,23 @@ renderer.domElement.addEventListener('pointermove',e=>{const o=pick(e);renderer.
 renderer.domElement.addEventListener('click',e=>{const o=pick(e);if(o?.userData.operation==="fill")deliver(1);else if(o)act(o.userData.operation);});
 const dragObjects=new Map([[reference,'reference'],[spare,'vessel'],[bottle,'reagent'],[beaker,'beaker'],[water,'water']]);
 const targets=new Map([[balancePan,'balance'],[vessel,'vessel'],[flask,'flask']]);
+// Storage rack includes representative duplicate apparatus; the model still owns each operation.
+const shelfMaterial=mat(0x617b8c);for(const y of [-.8,-.15,.5])box(.9,.08,.85,shelfMaterial,-4.25,y,-2.65);for(const x of [-4.66,-3.84])box(.06,1.55,.85,shelfMaterial,x,-.15,-2.65);
+const shelfReference=bind(mesh(new THREE.CylinderGeometry(.16,.16,.23,24),mat(0xadc0cb,{metalness:.7}),-4.43,.66,-2.65),'calibrate','Stored reference mass');
+const shelfVessel=bind(mesh(new THREE.CylinderGeometry(.25,.20,.25,32,1,true),glass,-4.03,.68,-2.65),'container','Stored weighing vessel');
+const shelfReagent=bind(mesh(new THREE.CylinderGeometry(.18,.18,.42,32),mat(0xe7e4cf),-4.25,.11,-2.65),'weigh','Stored reagent');
+for(const [object,item] of [[shelfReference,'reference'],[shelfVessel,'vessel'],[shelfReagent,'reagent']])dragObjects.set(object,item);
+let navigation=null;
 const preview=createApparatusPreview(THREE,scene),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.5),point=new THREE.Vector3();
 function aim(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);}
 function hit(e,objects){aim(e);return ray.intersectObjects([...objects].filter(o=>o.visible),false)[0]?.object;}
 function destination(e){return targets.get(hit(e,targets.keys()));}
 function repaint(){renderer.render(scene,camera);}
-function clearDrag(){preview.clear();repaint();}
+function clearDrag(){preview.clear();navigation?.setHolding(false);repaint();}
 renderer.domElement.style.touchAction='none';
-bindRoomDrag(renderer.domElement,{sourceAt:e=>hit(e,dragObjects.keys()),targetAt:destination,onStart:o=>{if(guidanceAllowed())preview.begin(o)},onMove:(o,e)=>{const to=destination(e),kind=chemistryDropAction(state,dragObjects.get(o),to);aim(e);if(guidanceAllowed()){preview.move(ray.ray.intersectPlane(plane,point)?point:null,!!kind);hint.textContent=kind?'Release to '+kind:'Move to a compatible station';}else hint.textContent='Move apparatus';repaint();},onDrop:(o,to)=>{clearDrag();const kind=chemistryDropAction(state,dragObjects.get(o),to);if(kind==="fill")deliver(1);else if(kind)act(kind);else{$('feedback').textContent=guidanceAllowed()?'Drop rejected: incompatible destination or incomplete preparation.':'No apparatus change.';}},onCancel:clearDrag});
+bindRoomDrag(renderer.domElement,{sourceAt:e=>hit(e,dragObjects.keys()),targetAt:destination,onStart:o=>{preview.begin(o);navigation?.setHolding(true)},onMove:(o,e)=>{const to=destination(e),kind=chemistryDropAction(state,dragObjects.get(o),to);aim(e);preview.move(ray.ray.intersectPlane(plane,point)?point:null,guidanceAllowed()?!!kind:null);if(guidanceAllowed())hint.textContent=kind?'Release to '+kind:'Move to a compatible station';else hint.textContent='Move apparatus';repaint();},onDrop:(o,to)=>{clearDrag();const kind=chemistryDropAction(state,dragObjects.get(o),to);if(kind==="fill")deliver(1);else if(kind)act(kind);else{$('feedback').textContent=guidanceAllowed()?'Drop rejected: incompatible destination or incomplete preparation.':'No apparatus change.';}},onCancel:clearDrag});
 
-const views=document.createElement('div');views.style.cssText='position:absolute;right:8px;top:8px;display:flex;gap:4px';for(const [label,x] of [['Overview',0],['Balance',-2],['Flask',2]]){const b=document.createElement('button');b.textContent=label;b.style.cssText='width:auto;font-size:12px;padding:4px';b.addEventListener('click',()=>{camera.position.set(x+3,3.2,label==='Overview'?8:4);camera.lookAt(x,.7,0);renderer.render(scene,camera)});views.append(b)}host.append(views);
+navigation=createChemistryNavigation(THREE,scene,camera,host,renderer.domElement,{meniscusY:()=>.25+visualMeniscusHeight(shownMl)});
 
 const floor=box(10,.10,7,mat(0x526a78),0,-.95,0);box(10,3.5,.1,mat(0x29465a),0,.8,-3.45);for(const x of [-3.1,3.1])box(.22,.9,2.3,mat(0x6d8594),x,-.4,0);
 const rig=createDemonstrator(THREE,scene);rig.root.position.set(0,-.90,-2);rig.root.scale.setScalar(1.25);rig.root.rotation.y=0;
@@ -73,10 +84,10 @@ const stream=mesh(new THREE.CylinderGeometry(.026,.026,1,12),mat(0x83d7ee,{trans
 const waterHome=water.position.clone();
 animateDelivery=(from,to)=>{animation={start:performance.now(),from,to};visualMl=from;};
 cancelDelivery=()=>{animation=null;visualMl=20;stream.visible=false;water.position.copy(waterHome);water.rotation.z=0;};
-function tick(ms){const dt=Math.min(.05,Math.max(0,(ms-previous)/1000));previous=ms;rig.root.visible=guidanceAllowed();const goal=guidanceAllowed()?(positions[chemistryGuide(state,volumetric).station]??0):currentX;const delta=goal-currentX;const walking=Math.abs(delta)>.02;currentX+=Math.sign(delta)*Math.min(Math.abs(delta),dt*2);rig.root.position.x=currentX;rig.root.rotation.y=walking?Math.sign(delta)*Math.PI/2:0;rig.pose(ms/1000,{walking,gesture:animation?'pour':'idle'});if(animation){const p=Math.min(1,(ms-animation.start)/700);visualMl=animation.from+(animation.to-animation.from)*p;const lift=Math.sin(Math.PI*p);water.position.set(waterHome.x+(2.4-waterHome.x)*lift,waterHome.y+1.7*lift,waterHome.z*(1-lift));water.rotation.z=.95*lift;stream.visible=p>.20&&p<.80;if(p===1){animation=null;water.position.copy(waterHome);water.rotation.z=0;stream.visible=false;}}else visualMl=volumetric.ml;fill.scale.y=Math.max(.08,(state.volumeMl||visualMl)/100);renderer.render(scene,camera);frame=requestAnimationFrame(tick);}
+function tick(ms){const dt=Math.min(.05,Math.max(0,(ms-previous)/1000));previous=ms;rig.root.visible=guidanceAllowed();const goal=guidanceAllowed()?(positions[chemistryGuide(state,volumetric).station]??0):currentX;const delta=goal-currentX;const walking=Math.abs(delta)>.02;currentX+=Math.sign(delta)*Math.min(Math.abs(delta),dt*2);rig.root.position.x=currentX;rig.root.rotation.y=walking?Math.sign(delta)*Math.PI/2:0;rig.pose(ms/1000,{walking,gesture:animation?'pour':'idle'});if(animation){const p=Math.min(1,(ms-animation.start)/700);visualMl=animation.from+(animation.to-animation.from)*p;const lift=Math.sin(Math.PI*p);water.position.set(waterHome.x+(2.4-waterHome.x)*lift,waterHome.y+1.7*lift,waterHome.z*(1-lift));water.rotation.z=.95*lift;stream.visible=p>.20&&p<.80;if(p===1){animation=null;water.position.copy(waterHome);water.rotation.z=0;stream.visible=false;}}else visualMl=volumetric.ml;updateFill(state.volumeMl||visualMl);navigation.tick(ms,dt);renderer.render(scene,camera);frame=requestAnimationFrame(tick);}
 frame=requestAnimationFrame(tick);window.addEventListener('pagehide',()=>cancelAnimationFrame(frame),{once:true});
 
 const display=document.createElement('div');display.style.cssText='position:absolute;left:12px;top:12px;background:#102334e8;padding:8px;border-radius:6px;font:14px monospace';host.append(display);
 const resize=()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera)};new ResizeObserver(resize).observe(host);
-sceneUpdate=s=>{spare.visible=!s.container;vessel.visible=s.container;powder.visible=s.massG>0&&!s.dissolved;liquid.visible=s.dissolved&&!s.transferred;fill.visible=s.transferred;fill.scale.y=s.transferred?Math.max(.08,(s.volumeMl||volumetric.ml)/100):.08;display.textContent='BALANCE '+(s.tared?s.massG.toFixed(3)+' g':'not tared')+' | FLASK '+s.volumeMl.toFixed(1)+' mL';renderer.render(scene,camera)};resize();sceneUpdate(state);}
+sceneUpdate=s=>{spare.visible=!s.container;vessel.visible=s.container;powder.visible=s.massG>0&&!s.dissolved;liquid.visible=s.dissolved&&!s.transferred;fill.visible=s.transferred;if(s.transferred)updateFill(s.volumeMl||(animation?visualMl:volumetric.ml));shelfVessel.visible=!s.container;display.textContent='BALANCE '+(s.tared?s.massG.toFixed(3)+' g':'not tared')+' | FLASK '+s.volumeMl.toFixed(1)+' mL';renderer.render(scene,camera)};resize();sceneUpdate(state);}
 buildScene().catch(()=>{$('scene').textContent='3D preview unavailable. All accessible practical controls remain functional.'});

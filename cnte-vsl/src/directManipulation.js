@@ -51,7 +51,7 @@ export function createApparatusPreview(T,scene){
   if(!ghost)return;
   ghost.visible=!!point;if(!point)return;
   ghost.position.copy(point).add(offset);
-  for(const m of materials){m.opacity=valid?.56:.25;if(m.emissive)m.emissive.set(valid?0x12602e:0x572128);}
+  for(const m of materials){m.opacity=valid===null?.45:valid?.56:.25;if(m.emissive)m.emissive.set(valid===null?0x000000:valid?0x12602e:0x572128);}
  }
  return {begin,move,clear};
 }

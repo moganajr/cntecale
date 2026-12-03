@@ -12,13 +12,13 @@ export function attachImmersiveExam({onState,onView,onMessage}){
  const link=document.createElement('a');link.href='practical-exam.html';link.textContent='Examination dashboard and approved reports';
  panel.append(heading,status,timer,guidance,start,submit,link);$('scene').before(panel);
  let identity;try{identity=JSON.parse(sessionStorage.getItem('cnte-vsl-spatial-session')||'null')}catch{}
- let model=null,busy=false,connected=false,serverAt=0,receivedAt=0,lastState='',closed=false;
+ let model=null,busy=false,connected=false,serverAt=0,receivedAt=0,lastState='',closed=false,activeOperation=null,queued=null;
  const valid=identity?.role==='student'&&identity.spatialLab==='quantitative-chemistry'&&typeof identity.token==='string'&&/^[A-F0-9]{8}$/.test(identity.room);
  const base=valid?'/api/rooms/'+identity.room+'/exam':'';
  const setText=(el,text)=>{if(el.textContent!==text)el.textContent=text};
  const current=()=>model?.attempt;
  const seconds=()=>current()?.deadlineAt==null?null:Math.max(0,Math.ceil((current().deadlineAt-serverAt-(performance.now()-receivedAt))/1000));
- const canAct=()=>connected&&!busy&&current()?.status==='active'&&seconds()!==0;
+ const canAct=()=>connected&&(!busy||activeOperation===''&&!queued)&&current()?.status==='active'&&seconds()!==0;
  const allowsGuidance=()=>current()?.status==='active'&&(model.mode==='guided'||model.mode==='independent'&&toggle.checked);
  function refresh(){
   const a=current(),remaining=seconds(),active=a?.status==='active';
@@ -30,8 +30,9 @@ export function attachImmersiveExam({onState,onView,onMessage}){
   onView({model,canAct:canAct(),guidance:allowsGuidance()});
  }
  async function request(operation='',body){
-  if(!valid||closed||busy)return;
-  busy=true;refresh();
+  if(!valid||closed)return;
+  if(busy){if(operation&&activeOperation===''&&canAct()){queued={operation,body};refresh()}return}
+  busy=true;activeOperation=operation;refresh();
   try{
    const headers={Authorization:'Bearer '+identity.token};if(body!==undefined)headers['Content-Type']='application/json';
    const res=await fetch(base+(operation?'/'+operation:''),{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
@@ -43,7 +44,7 @@ export function attachImmersiveExam({onState,onView,onMessage}){
    }
    if(operation)onMessage(data.feedback||'Examination state synchronized.');
   }catch(e){connected=false;onMessage(e.message)}
-  finally{busy=false;refresh()}
+  finally{busy=false;activeOperation=null;const next=queued;queued=null;refresh();if(next&&canAct()&&!closed)request(next.operation,next.body)}
  }
  toggle.onchange=refresh;
  if(valid){const polling=setInterval(()=>request(),2000),countdown=setInterval(refresh,250);window.addEventListener('pagehide',()=>{closed=true;clearInterval(polling);clearInterval(countdown)},{once:true});queueMicrotask(()=>request())}
