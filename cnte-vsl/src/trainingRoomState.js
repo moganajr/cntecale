@@ -61,3 +61,13 @@ export function projectTrainingDrag(id,initial,grab,point){
  if(id==='move'&&initial.pose&&Number.isFinite(initial.pose.x)&&Number.isFinite(initial.pose.z))return {id:'move',x:clamp(initial.pose.x+(point.x-grab.x),-1.45,1.45),z:clamp(initial.pose.z+(point.z-grab.z),-.65,.65)};
  return null;
 }
+
+// Independent, non-assessed handling rehearsal for a generic training block.
+export function newBlockTransfer(){return {location:'store',phase:'idle',target:null};}
+export function advanceBlockTransfer(state,event,target){
+ if(event==='select'&&state.phase==='idle'&&['store','bench'].includes(target)&&(state.location==='hand'||state.location===target))return {...state,phase:'approach',target};
+ if(event==='arrive'&&state.phase==='approach')return {...state,phase:'reach'};
+ if(event==='contact'&&state.phase==='reach')return {location:state.location==='hand'?state.target:'hand',phase:'idle',target:null};
+ if(event==='cancel'&&state.phase!=='idle')return {...state,phase:'idle',target:null};
+ return state;
+}

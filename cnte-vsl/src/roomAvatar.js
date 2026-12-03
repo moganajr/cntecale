@@ -59,11 +59,28 @@ export function createDemonstrator(T,scene){
  const shoulder=new T.Group();torso.add(shoulder);shoulder.position.set(side*.273,.44,0);sphere(shoulder,.099,coat);capsule(shoulder,.076,.19,coat,0,-.142,0);const elbow=new T.Group();shoulder.add(elbow);elbow.position.y=-.30;capsule(elbow,.063,.165,coat,0,-.117,0);mesh(elbow,new T.CylinderGeometry(.066,.058,.042,18),trim,0,-.207,0);const fingers=buildHand(elbow,side);const grip=new T.Group();elbow.add(grip);grip.position.set(0,-.25,.075);arms.push({shoulder,elbow,grip,fingers});}
  const hand=new T.Group();root.add(hand);
  let previousTime=0,gaitWeight=0,gaitPhase=0;
- function pose(time,{walking=false,holding=false,gesture='idle',progress=0}={}){
+ function reachGrip(target,weight=1){
+   if(!target||![target.x,target.y,target.z,weight].every(Number.isFinite))return false;
+   const {shoulder,elbow,grip}=arms[1],a=.30,b=grip.position.length(),down=new T.Vector3(0,-1,0);
+   root.updateMatrixWorld(true);
+   const current=grip.getWorldPosition(new T.Vector3()),desired=current.lerp(target,Math.max(0,Math.min(1,weight)));
+   const local=torso.worldToLocal(desired),offset=local.sub(shoulder.position),length=offset.length();
+   if(length<1e-6)return false;
+   const d=Math.max(Math.abs(a-b)+.001,Math.min(a+b-.001,length)),dir=offset.normalize();
+   const along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along));
+   const pole=new T.Vector3(.65,-1,0);pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<1e-6)pole.set(0,0,1).addScaledVector(dir,-dir.z);pole.normalize();
+   const upper=dir.clone().multiplyScalar(along).addScaledVector(pole,height);
+   shoulder.quaternion.setFromUnitVectors(down,upper.clone().normalize());
+   const lower=dir.clone().multiplyScalar(d).sub(upper).applyQuaternion(shoulder.quaternion.clone().invert());
+   elbow.quaternion.setFromUnitVectors(grip.position.clone().normalize(),lower.normalize());
+   root.updateMatrixWorld(true);hand.position.copy(root.worldToLocal(grip.getWorldPosition(new T.Vector3())));
+   return length<=a+b-.001&&length>=Math.abs(a-b)+.001;
+ }
+ function pose(time,{walking=false,holding=false,gesture='idle',progress=0,contact=null,contactWeight=1}={}){
    const dt=Math.max(0,Math.min(.08,time-previousTime));previousTime=time;gaitWeight+=(Number(walking)-gaitWeight)*Math.min(1,dt*12);gaitPhase+=dt*10;
    const swing=Math.sin(gaitPhase)*gaitWeight;torso.position.y=.96+Math.abs(swing)*.023;torso.rotation.z=swing*.025;head.rotation.z=-swing*.022;head.rotation.x=Math.sin(time*1.8)*.008;
    for(let i=0;i<2;i++){const {hip,knee,ankle}=legs[i],sign=i?1:-1;hip.rotation.x=swing*.46*sign;knee.rotation.x=Math.max(0,-swing*sign)*.40;ankle.rotation.x=-.45*(hip.rotation.x+knee.rotation.x);
-     const {shoulder,elbow}=arms[i];shoulder.rotation.x=swing*-.32*sign;shoulder.rotation.z=sign*.10;elbow.rotation.x=-.12;}
+     const {shoulder,elbow}=arms[i];shoulder.rotation.set(swing*-.32*sign,0,sign*.10);elbow.rotation.set(-.12,0,0);}
    const right=arms[1];if(holding){right.shoulder.rotation.x=-.66;right.elbow.rotation.x=-.94;right.shoulder.rotation.z=.04;}
    if(gesture==='reach'){const a=Math.sin(Math.PI*Math.max(0,Math.min(1,progress)));right.shoulder.rotation.x+=( -1.32-right.shoulder.rotation.x)*a;right.elbow.rotation.x+=(-.48-right.elbow.rotation.x)*a;right.shoulder.rotation.z+=(.02-right.shoulder.rotation.z)*a;}
    if(gesture==='pour'){right.shoulder.rotation.x=-2.06;right.elbow.rotation.x=-.50;right.shoulder.rotation.z=.15;}
@@ -72,6 +89,7 @@ export function createDemonstrator(T,scene){
    articulateHand(arms[0].fingers,walking?.26:.12,0);
    articulateHand(right.fingers,holding||gesture==='pour'||gesture==='fill'?.82:Math.max(.08,.28-reach*.20),reach);
    root.updateMatrixWorld(true);const world=right.grip.getWorldPosition(new T.Vector3());hand.position.copy(root.worldToLocal(world));
+   if(contact)reachGrip(contact,contactWeight);
  }
  pose(0);return {root,hand,pose,setEyeView(active){head.visible=!active;}};
 }

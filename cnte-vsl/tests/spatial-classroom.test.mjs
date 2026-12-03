@@ -9,7 +9,7 @@ function next(ws,predicate){return new Promise((resolve,reject)=>{const timer=se
 async function connect(id){const ws=new WebSocket(base.replace('http','ws')+'/live?room='+id.room+'&token='+id.token);sockets.push(ws);const ready=next(ws,d=>d.type==='snapshot');await ready;return ws}
 const send=(ws,type,action)=>ws.send(JSON.stringify({type,action}));
 try{let up=false;for(let i=0;i<70;i++){try{up=(await fetch(base+'/api/health')).ok;if(up)break}catch{}await pause(100)}assert.ok(up);
- for(const scenario of ['engineering','medical','tvet']){const page=await fetch(base+'/training-room.html?scenario='+scenario);assert.equal(page.status,200);assert.match(await page.text(),/LIVE PILOT R4/);}
+ for(const scenario of ['engineering','medical','tvet']){const page=await fetch(base+'/training-room.html?scenario='+scenario);assert.equal(page.status,200);assert.match(await page.text(),/LIVE PILOT R5/);}
  for(const asset of ['trainingRoom.js','trainingRoomState.js','trainingAssets.js']){const response=await fetch(base+'/src/'+asset);assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/javascript/);}
  for(const lab of ['physics','plant','water','chemistry','engineering','irrigation']){
   const [status,teacher]=await api('/api/rooms',{name:'Test lecturer',mode:'spatial',spatialLab:lab});assert.equal(status,201);assert.equal(teacher.spatialLab,lab);
