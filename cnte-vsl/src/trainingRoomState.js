@@ -12,13 +12,15 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const angle=n=>((n%360)+360)%360;
 export function newTrainingRoom(scenario='engineering'){
  if(!Object.hasOwn(TRAINING_SCENARIOS,scenario))scenario='engineering';
- return {scenario,sample:0,opening:80,inspected:false,measurements:[],identified:[],pose:{x:-1.1,z:.4,angle:45},moved:false,fit:false,events:[],records:[]};
+ return {scenario,sample:0,opening:80,inspected:false,measurements:[],identified:[],pose:{x:-1.1,z:.4,angle:45},moved:false,fit:false,events:[],records:[],...(scenario==='medical'?{}:{handling:newSharedHandling()})};
 }
 export function alignmentStatus(s){const distance=Math.hypot(s.pose.x-.75,s.pose.z+.25),rotation=Math.min(angle(s.pose.angle),360-angle(s.pose.angle));return {distance,rotation,aligned:distance<=.12&&rotation<=8};}
 export function trainingAction(s,action){
  if(!action||typeof action.id!=='string')return 'Select a virtual object.';
  const id=action.id;let result='Action unavailable in this practical.';
- if(s.scenario==='engineering'){
+ if(id==='handle'&&s.scenario!=='medical'){
+  const next=commitHandling(s.handling,action.item,action.target);if(next===s.handling)result='That equipment transfer is unavailable.';else{s.handling=next;result=next.held?'Training object collected.':'Training object placed.';}
+ }else if(s.scenario==='engineering'){
   if(id==='inspect'){s.inspected=true;result='Virtual workpiece selected.';}
   if(id==='opening'&&Number.isFinite(action.value)){s.opening=clamp(Math.round(action.value),0,100);s.inspected=true;result='Virtual gauge updated.';}
   if(id==='record'){if(!s.inspected)result='Inspect the workpiece first.';else if(s.measurements.some(r=>r.sample===s.sample))result='This workpiece is already recorded.';else if(Math.abs(s.opening-SAMPLE_SIZES[s.sample])>1)result='The virtual jaws do not match the workpiece. Adjust and try again.';else{const reading={sample:s.sample,reading:s.opening,units:'synthetic units'};s.measurements.push(reading);s.records.push(reading);result='Dimension recorded.';if(s.sample===0){s.sample=1;s.opening=80;s.inspected=false;}}}
@@ -37,6 +39,7 @@ export function trainingReport(s){const checks=trainingProgress(s),score=Math.ro
  * shared between client and server; no arbitrary object properties are applied. */
 export function parseTrainingAction(scenario,id){
  if(typeof id!=='string'||id.length>80)return null;
+ if((scenario==='engineering'||scenario==='tvet')&&/^handle:(block|spool):(store|bench)$/.test(id)){const [,item,target]=id.split(':');return {id:'handle',item,target};}
  if(scenario==='engineering'){if(id==='inspect'||id==='record')return {id};if(/^opening:(100|[0-9]{1,2})$/.test(id))return {id:'opening',value:Number(id.slice(8))};}
  if(scenario==='medical'&&id.startsWith('identify:')&&MEDICAL_PARTS.includes(id.slice(9)))return {id:'identify',part:id.slice(9)};
  if(scenario==='tvet'){
@@ -51,6 +54,7 @@ export function encodeTrainingAction(scenario,a){
  else if(id==='identify')id='identify:'+a.part;
  else if(id==='move'&&Number.isFinite(a.x)&&Number.isFinite(a.z))id='move:'+clamp(a.x,-1.45,1.45).toFixed(3)+':'+clamp(a.z,-.65,.65).toFixed(3);
  else if(id==='rotate'&&Number.isFinite(a.value))id='rotate:'+angle(Math.round(a.value));
+ else if(id==='handle')id='handle:'+a.item+':'+a.target;
  return parseTrainingAction(scenario,id)?id:null;
 }
 /** Map pointer movement in asset-local coordinates to the existing synthetic
@@ -86,4 +90,19 @@ export function advanceHandling(state,event,item,target){
  }
  if(event==='cancel'&&state.phase!=='idle')return {...state,phase:'idle',item:null,target:null};
  return state;
+}
+
+// Only completed logical transfers travel over the classroom transport. The
+// visual approach/reach animation is reconstructed by each connected viewer.
+export function newSharedHandling(){return {items:{block:'store',spool:'store'},held:null,revision:0,last:null};}
+export function commitHandling(state,item,target){
+ if(!state||!HANDLING_ITEMS.includes(item)||!['store','bench'].includes(target))return state;
+ const initial={...state,phase:'idle',item:null,target:null};const selected=advanceHandling(initial,'select',item,target);if(selected===initial)return state;
+ const next=advanceHandling(advanceHandling(selected,'arrive'),'contact');
+ return {items:next.items,held:next.held,revision:state.revision+1,last:{item,target}};
+}
+export function handlingReplay(previous,next,sameView){
+ if(!sameView||!previous||!next||next.revision!==previous.revision+1||!next.last)return null;
+ const expected=commitHandling(previous,next.last.item,next.last.target);
+ return expected!==previous&&expected.held===next.held&&HANDLING_ITEMS.every(item=>expected.items[item]===next.items[item])?next.last:null;
 }

@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from 'three';
-import {TRAINING_SCENARIOS,MEDICAL_PARTS,newTrainingRoom,trainingAction,trainingReport,alignmentStatus,encodeTrainingAction,parseTrainingAction,projectTrainingDrag,newBlockTransfer,advanceBlockTransfer,HANDLING_ITEMS,newHandlingInventory,advanceHandling} from '../src/trainingRoomState.js';
+import {TRAINING_SCENARIOS,MEDICAL_PARTS,newTrainingRoom,trainingAction,trainingReport,alignmentStatus,encodeTrainingAction,parseTrainingAction,projectTrainingDrag,newBlockTransfer,advanceBlockTransfer,HANDLING_ITEMS,newHandlingInventory,advanceHandling,newSharedHandling,commitHandling,handlingReplay} from '../src/trainingRoomState.js';
 import {freshSpatial,applySpatialAction,spatialAssessment,SPATIAL_LABS} from '../src/spatialClassroomCore.js';
 import {LABS,aggregateReport} from '../src/reportArchive.js';
 import {createTrainingAsset} from '../src/trainingAssets.js';
 import {createDemonstrator} from '../src/roomAvatar.js';
 import {planRoomRoute,clearSegment,ROOM_OBSTACLES} from '../src/roomNavigation.js';
 const roomSource=readFileSync(new URL('../src/trainingRoom.js',import.meta.url),'utf8');assert.match(roomSource,/scene\.add\(new T\.HemisphereLight/);assert.match(roomSource,/new T\.DirectionalLight/);assert.match(roomSource,/scene\.add\(light\)/);
+const initialHandling=newSharedHandling(),collected=commitHandling(initialHandling,'block','store'),placed=commitHandling(collected,'block','bench');
+assert.equal(collected.held,'block');assert.equal(placed.items.block,'bench');assert.equal(placed.revision,2);
+assert.equal(commitHandling(collected,'spool','store'),collected);assert.equal(commitHandling(initialHandling,'block','bench'),initialHandling);
+assert.deepEqual(handlingReplay(initialHandling,collected,true),{item:'block',target:'store'});assert.equal(handlingReplay(initialHandling,placed,true),null);assert.equal(handlingReplay(collected,placed,false),null);assert.equal(handlingReplay(placed,initialHandling,true),null);
+assert.equal(parseTrainingAction('medical','handle:block:store'),null);assert.equal(parseTrainingAction('engineering','handle:unknown:store'),null);
+for(const scenario of ['engineering','tvet']){const state=newTrainingRoom(scenario);assert.equal(encodeTrainingAction(scenario,{id:'handle',item:'block',target:'store'}),'handle:block:store');trainingAction(state,{id:'handle',item:'block',target:'store'});assert.equal(state.handling.held,'block');assert.equal(trainingReport(state).score,0);assert.equal(state.records.length,0);}
 let transfer=newBlockTransfer();
 assert.equal(advanceBlockTransfer(transfer,'select','bench'),transfer);
 assert.equal(advanceBlockTransfer(transfer,'contact'),transfer);
