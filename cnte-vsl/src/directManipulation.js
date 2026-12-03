@@ -126,3 +126,15 @@ export function dialDetent(values,current,deltaPixels,pixelsPerStep=35){
  const index=Math.max(0,Math.min(values.length-1,values.indexOf(current)+Math.round(deltaPixels/pixelsPerStep)));
  return values[index];
 }
+
+/** Routing for the clean-water training model; the model remains authoritative. */
+export function irrigationDropAction(state,item,target){
+ if(!state.safe||state.flow)return null;
+ const destination=equipmentDropAction(state,item,target);
+ if(!destination||state.items[item]===destination)return null;
+ if(item==='spare'&&!state.faultMode)return null;
+ if(item==='insert'&&state.items.insert==='bench'&&state.faultMode&&!state.diagnosed)return null;
+ if(destination==='bench'&&item==='spare'&&(!state.diagnosed||state.items.insert!=='store'))return null;
+ if(destination==='bench'&&item==='insert'&&state.items.spare==='bench')return null;
+ return destination;
+}

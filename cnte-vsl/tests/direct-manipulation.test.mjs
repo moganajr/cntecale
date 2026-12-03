@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction,dialDetent} from '../src/directManipulation.js';
+import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction,dialDetent,irrigationDropAction} from '../src/directManipulation.js';
 import {newRoom,roomAction} from '../src/roomState.js';
 import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
 const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
@@ -63,3 +63,11 @@ assert.equal(waterHoldAction({...heldWater,cylinderMl:100},'cylinder'),null);ass
 console.log('Press-and-hold station controls: short clicks, release, pointer isolation, cancellation and station gates passed.');
 const detents=[6,9,12];assert.equal(dialDetent(detents,6,36),9);assert.equal(dialDetent(detents,6,1000),12);assert.equal(dialDetent(detents,12,-1000),6);assert.equal(dialDetent(detents,9,4),9);assert.equal(dialDetent(detents,9,NaN),9);assert.equal(dialDetent(detents,9,20,0),9);
 console.log('Bounded instrument dial detents passed.');
+const irrig={safe:true,flow:null,items:{line:'store',valve:'store',cup:'store',insert:'store',spare:'store'},held:null,faultMode:false,diagnosed:false};
+assert.equal(irrigationDropAction(irrig,'valve','bench'),'bench');assert.equal(irrigationDropAction(irrig,'valve','store'),null);
+assert.equal(irrigationDropAction({...irrig,safe:false},'valve','bench'),null);assert.equal(irrigationDropAction({...irrig,flow:'irrigate'},'valve','bench'),null);
+assert.equal(irrigationDropAction(irrig,'spare','bench'),null);assert.equal(irrigationDropAction({...irrig,faultMode:true,diagnosed:true},'spare','bench'),'bench');
+assert.equal(irrigationDropAction({...irrig,faultMode:true,items:{...irrig.items,insert:'bench'}},'insert','store'),null);
+assert.equal(irrigationDropAction({...irrig,faultMode:true,diagnosed:true,items:{...irrig.items,insert:'bench'}},'insert','store'),'store');
+assert.equal(dialDetent(['low','high'],'low',45,45),'high');assert.equal(dialDetent(['low','high'],'high',-45,45),'low');
+console.log('Clean-water workshop: valve detents, drag placement and fault challenge gates passed.');
