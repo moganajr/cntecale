@@ -1,11 +1,12 @@
 /** End-to-end development integration: HTTP room setup and WebSocket classroom exchange. */
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {setTimeout as pause} from 'node:timers/promises';
 import {WebSocket} from 'ws';
 const PORT=20000+Math.floor(Math.random()*20000);
 const base='http://127.0.0.1:'+PORT,wsBase='ws://127.0.0.1:'+PORT,PREVIEW_KEY='integration-test-access-key-123456';
-const child=spawn(process.execPath,['live-server/server.js'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:String(PORT),HOST:'127.0.0.1',LIVE_PREVIEW_KEY:PREVIEW_KEY},stdio:['ignore','pipe','pipe']});
+const child=spawn(process.execPath,['live-server/server.js'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,PORT:String(PORT),HOST:'127.0.0.1',LIVE_PREVIEW_KEY:PREVIEW_KEY},stdio:['ignore','pipe','pipe']});
 let stderr='';child.stderr.on('data',d=>stderr+=d.toString());
 let teacher,student,secondStudent,equipmentTeacher,equipmentStudent,medicalTeacher,medicalStudent,passed=0;
 const check=(condition,label)=>{assert.ok(condition,label);passed++};
