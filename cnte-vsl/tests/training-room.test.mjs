@@ -7,6 +7,7 @@ import {LABS,aggregateReport} from '../src/reportArchive.js';
 import {createTrainingAsset} from '../src/trainingAssets.js';
 import {createDemonstrator} from '../src/roomAvatar.js';
 import {planRoomRoute,clearSegment,ROOM_OBSTACLES} from '../src/roomNavigation.js';
+const roomSource=readFileSync(new URL('../src/trainingRoom.js',import.meta.url),'utf8');assert.match(roomSource,/scene\.add\(new T\.HemisphereLight/);assert.match(roomSource,/new T\.DirectionalLight/);assert.match(roomSource,/scene\.add\(light\)/);
 let transfer=newBlockTransfer();
 assert.equal(advanceBlockTransfer(transfer,'select','bench'),transfer);
 assert.equal(advanceBlockTransfer(transfer,'contact'),transfer);
