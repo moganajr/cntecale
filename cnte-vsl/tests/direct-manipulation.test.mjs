@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction,dialDetent,irrigationDropAction,titrationDropAction,canHoldTitrationValve} from '../src/directManipulation.js';
+import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction,dialDetent,irrigationDropAction,titrationDropAction,canHoldTitrationValve,plantDropAction} from '../src/directManipulation.js';
 import {newRoom,roomAction} from '../src/roomState.js';
 import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
 const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
@@ -78,3 +78,7 @@ assert.equal(titrationDropAction(chemistry,'flask','bench'),null);assert.equal(t
 assert.equal(titrationDropAction(chemistry,'indicator','flask'),null);assert.equal(titrationDropAction({...chemistry,held:'sample'},'reference','burette'),null);
 const ready={...chemistry,sampleMl:25,filled:true,indicatorAdded:true,inspected:true};assert.equal(canHoldTitrationValve(ready),true);assert.equal(canHoldTitrationValve({...ready,held:'sample'}),false);assert.equal(canHoldTitrationValve({...ready,delivered:50}),false);assert.equal(titrationDropAction(ready,'flask','store'),null);assert.equal(titrationDropAction(ready,'burette','store'),null);
 console.log('Introductory chemistry: virtual apparatus routing and stopcock interaction gates passed.');
+const plant=freshSpatial('plant');assert.equal(plantDropAction(plant,'scope','bench'),null);applySpatialAction('plant',plant,{id:'safety'});assert.equal(plantDropAction(plant,'scope','bench'),'bench');assert.equal(plantDropAction(plant,'onion','stage'),null);
+applySpatialAction('plant',plant,{id:'scope'});applySpatialAction('plant',plant,{id:'bench'});assert.equal(plantDropAction(plant,'scope','store'),null);assert.equal(plantDropAction(plant,'onion','stage'),'stage');assert.equal(plantDropAction(plant,'leaf','bench'),null);assert.equal(plantDropAction(plant,'unknown','stage'),null);
+applySpatialAction('plant',plant,{id:'onion'});applySpatialAction('plant',plant,{id:'stage'});assert.equal(plantDropAction(plant,'leaf','stage'),null);assert.equal(plantDropAction(plant,'onion','store'),'store');assert.equal(plantDropAction({...plant,held:'leaf'},'onion','store'),null);
+console.log('Prepared plant-slide visual routing passed.');

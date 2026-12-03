@@ -153,3 +153,13 @@ export function titrationDropAction(s,item,target){
  return null;
 }
 export const canHoldTitrationValve=s=>!!(s.ppe&&s.filled&&s.inspected&&s.indicatorAdded&&s.sampleMl&&!s.held&&!s.records.length&&s.delivered<50);
+
+/** Mouse routing for the two existing prepared plant-slide illustrations. */
+export function plantDropAction(s,item,target){
+ if(!s.ppe||s.held&&s.held!==item)return null;
+ if(item==='scope')return (s.scope==='store'||s.scope==='held')&&target==='bench'?'bench':s.scope==='held'&&target==='store'?'store':null;
+ if(!['onion','leaf'].includes(item)||!['store','held','stage'].includes(s.slides[item]))return null;
+ if(target==='stage'&&s.scope==='bench'&&!s.slide&&s.slides[item]!=='stage')return 'stage';
+ if(target==='store'&&s.slides[item]!=='store')return 'store';
+ return null;
+}
