@@ -53,3 +53,11 @@ export function encodeTrainingAction(scenario,a){
  else if(id==='rotate'&&Number.isFinite(a.value))id='rotate:'+angle(Math.round(a.value));
  return parseTrainingAction(scenario,id)?id:null;
 }
+/** Map pointer movement in asset-local coordinates to the existing synthetic
+ * control range. Keeping the original grab point avoids jumping on drag start. */
+export function projectTrainingDrag(id,initial,grab,point){
+ if(!initial||!grab||!point||![grab.x,grab.z,point.x,point.z].every(Number.isFinite))return null;
+ if(id==='opening'&&Number.isFinite(initial.opening))return {id:'opening',value:clamp(Math.round(initial.opening+(point.x-grab.x)/.018),0,100)};
+ if(id==='move'&&initial.pose&&Number.isFinite(initial.pose.x)&&Number.isFinite(initial.pose.z))return {id:'move',x:clamp(initial.pose.x+(point.x-grab.x),-1.45,1.45),z:clamp(initial.pose.z+(point.z-grab.z),-.65,.65)};
+ return null;
+}
