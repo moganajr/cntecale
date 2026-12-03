@@ -51,5 +51,30 @@ try{let up=false;for(let i=0;i<70;i++){try{up=(await fetch(base+'/api/health')).
   const reset=next(sw,d=>d.type==='snapshot'&&!d.spatialParticipants[0].locked&&d.spatialParticipants[0].state.records.length===0);tw.send(JSON.stringify({type:'reset_learner',studentId:learner.id}));const resetState=await reset;if(scenario!=='medical')assert.equal(resetState.spatialParticipants[0].state.handling.revision,0);const demoReset=next(sw,d=>d.type==='snapshot'&&d.spatialDemo.records.length===0);tw.send(JSON.stringify({type:'reset_demo'}));const resetDemoState=await demoReset;if(scenario!=='medical')assert.equal(resetDemoState.spatialDemo.handling.revision,0);
   const ended=next(sw,d=>d.type==='room_ended');tw.send(JSON.stringify({type:'end_spatial_room'}));await ended;assert.equal((await (await fetch(base+'/api/health')).json()).rooms,0);for(const ws of [tw,sw,other])ws.close();
  }
- console.log('Live spatial classroom HTTP/WebSocket tests passed: nine modes, demonstration sync, private practice, role restrictions, pause, flow and reset.');
+ {
+  const lab='quantitative-chemistry';
+  const page=await fetch(base+'/general-chemistry-room.html?live=1');assert.equal(page.status,200);assert.match(await page.text(),/id="readMeniscus"/);
+  for(const asset of ['src/generalChemistryRoom.js','src/generalChemistryRoom.css','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'])assert.equal((await fetch(base+'/'+asset)).status,200);
+  const [created,teacher]=await api('/api/rooms',{name:'Chemistry lecturer',mode:'spatial',spatialLab:lab});assert.equal(created,201);
+  const [joined,learner]=await api('/api/rooms/'+teacher.room+'/join',{name:'Chemistry learner',mode:'spatial'});assert.equal(joined,201);
+  const [joinedPeer,peer]=await api('/api/rooms/'+teacher.room+'/join',{name:'Chemistry peer',mode:'spatial'});assert.equal(joinedPeer,201);
+  const tw=await connect(teacher),sw=await connect(learner),pw=await connect(peer);
+  const procedure=['ppe','calibrate:50','container','tare','weigh:NaCl:0.584','dissolve','transfer','deliver:20','deliver:20','deliver:20','deliver:20','meniscus:100:true','fill','mix','record'];
+  for(const [i,id] of procedure.entries()){
+   const updated=next(sw,d=>d.type==='snapshot'&&d.spatialDemo.events.length===i+1);send(tw,'spatial_demo_action',{id});const view=await updated;
+   assert.equal(view.spatialParticipants[0].state.records.length,0);
+  }
+  for(const [i,id] of procedure.entries()){
+   const updated=next(tw,d=>d.type==='snapshot'&&d.spatialParticipants.some(p=>p.id===learner.id&&p.state.events.length===i+1));
+   const peerUpdate=next(pw,d=>d.type==='snapshot'&&d.spatialParticipants.length===1);send(sw,'spatial_action',{id});
+   const view=await updated;assert.equal((await peerUpdate).spatialParticipants[0].state.records.length,0);
+   if(i===procedure.length-1){const own=view.spatialParticipants.find(p=>p.id===learner.id);assert.equal(own.assessment.score,100);assert.equal(own.state.records.length,1);}
+  }
+  const feedback=next(sw,d=>d.type==='feedback'&&d.text==='Review your report');tw.send(JSON.stringify({type:'feedback',studentId:learner.id,text:'Review your report'}));await feedback;
+  const paused=next(sw,d=>d.type==='snapshot'&&d.spatialParticipants[0].locked);tw.send(JSON.stringify({type:'pause',studentId:learner.id,value:true}));await paused;
+  const resumed=next(sw,d=>d.type==='snapshot'&&!d.spatialParticipants[0].locked);tw.send(JSON.stringify({type:'pause',studentId:learner.id,value:false}));await resumed;
+  const reset=next(sw,d=>d.type==='snapshot'&&d.spatialParticipants[0].state.records.length===0);tw.send(JSON.stringify({type:'reset_learner',studentId:learner.id}));await reset;
+  const ended=next(sw,d=>d.type==='room_ended');tw.send(JSON.stringify({type:'end_spatial_room'}));await ended;for(const ws of [tw,sw,pw])ws.close();
+ }
+ console.log('Live spatial classroom HTTP/WebSocket tests passed: ten modes including quantitative chemistry.');
 }finally{for(const ws of sockets)ws.close();child.kill()}
