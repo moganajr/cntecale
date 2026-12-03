@@ -1,0 +1,23 @@
+import {newRoom,roomAssessment} from '../src/roomState.js';
+import {newQuantitativeRoom,quantitativeAction,quantitativeAssessment} from '../src/generalChemistryClassroom.js';
+import {applySpatialAction,stopSpatialFlow} from '../src/spatialClassroomCore.js';
+
+const waterTargets=Object.freeze({'water-30':30,'water-50':50,'water-70':70,'water-100':100});
+export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ 'quantitative-chemistry':Object.freeze({
+  validate:assignment=>{if(assignment.id!=='nacl-standard')throw Error('Unknown quantitative chemistry assignment')},
+  create:()=>newQuantitativeRoom(),
+  action:(state,action)=>quantitativeAction(state,action.id),
+  assess:quantitativeAssessment
+ }),
+ water:Object.freeze({
+  validate:assignment=>{if(!Object.hasOwn(waterTargets,assignment.id))throw Error('Unknown water assignment')},
+  create:assignment=>newRoom(waterTargets[assignment.id]),
+  action:(state,action)=>{
+   if(action.id.startsWith('target:'))throw Error('The assigned target is fixed for this practical');
+   return applySpatialAction('water',state,action)
+  },
+  assess:roomAssessment,
+  finish:state=>stopSpatialFlow(state)
+ })
+});
