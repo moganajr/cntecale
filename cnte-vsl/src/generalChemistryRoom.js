@@ -1,3 +1,5 @@
+import {bindRoomDrag,createApparatusPreview} from './directManipulation.js';
+import {chemistryDropAction} from './generalChemistryDrag.js';
 import {newChemistry,chemistryAction,assessSolution,reagents} from './generalChemistry.js';
 const $=id=>document.getElementById(id),target=Object.freeze({reagent:'NaCl',molarity:.1,volumeMl:100});let state=newChemistry(),sceneUpdate=()=>{};
 $('assignment').textContent='Assigned task: prepare 100 mL of 0.100 mol/L sodium chloride solution.';
@@ -9,9 +11,9 @@ $('download').addEventListener('click',()=>{if(!state.records.length)return;cons
 render();
 async function buildScene(){const THREE=await import('../node_modules/three/build/three.module.js');const host=$('scene'),scene=new THREE.Scene();scene.background=new THREE.Color(0x102c40);const camera=new THREE.PerspectiveCamera(40,1,.1,100);camera.position.set(5,4.5,8);camera.lookAt(0,.8,0);const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.append(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x536678,2.5));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,6,4);scene.add(light);
 const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,...extra});const mesh=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);scene.add(o);return o};const box=(w,h,d,m,x,y,z)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z);
-box(7,.25,2.8,mat(0x879aa6),0,.1,0);box(1.7,.48,1.25,mat(0x788e9c),-2,.47,0);box(1.2,.08,.8,mat(0xc5d7dc,{metalness:.7}),-2,.75,0);const vessel=mesh(new THREE.CylinderGeometry(.37,.27,.3,40,1,true),mat(0xdceef5,{transparent:true,opacity:.65,side:THREE.DoubleSide}),-2,.94,0);const powder=mesh(new THREE.CylinderGeometry(.22,.25,.07,32),mat(0xf5f1dd),-2,.84,0);
-const glass=mat(0xb9e8f1,{transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});mesh(new THREE.CylinderGeometry(.48,.48,1.1,48,1,true),glass,0,.86,0);const liquid=mesh(new THREE.CylinderGeometry(.44,.44,.55,40),mat(0x56bfd4,{transparent:true,opacity:.55}),0,.58,0);
-const pts=[[0,0],[.42,.04],[.53,.24],[.5,.48],[.26,.76],[.12,.96],[.12,1.5]].map(([x,y])=>new THREE.Vector2(x,y));mesh(new THREE.LatheGeometry(pts,48),glass,2,.25,0);const fill=mesh(new THREE.CylinderGeometry(.37,.43,.5,40),mat(0x67c8dc,{transparent:true,opacity:.6}),2,.6,0);mesh(new THREE.TorusGeometry(.12,.012,8,32),mat(0xe4a950),2,1.45,0).rotation.x=Math.PI/2;
+box(7,.25,2.8,mat(0x879aa6),0,.1,0);box(1.7,.48,1.25,mat(0x788e9c),-2,.47,0);const balancePan=box(1.2,.08,.8,mat(0xc5d7dc,{metalness:.7}),-2,.75,0);const vessel=mesh(new THREE.CylinderGeometry(.37,.27,.3,40,1,true),mat(0xdceef5,{transparent:true,opacity:.65,side:THREE.DoubleSide}),-2,.94,0);const powder=mesh(new THREE.CylinderGeometry(.22,.25,.07,32),mat(0xf5f1dd),-2,.84,0);
+const glass=mat(0xb9e8f1,{transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});const beaker=mesh(new THREE.CylinderGeometry(.48,.48,1.1,48,1,true),glass,0,.86,0);const liquid=mesh(new THREE.CylinderGeometry(.44,.44,.55,40),mat(0x56bfd4,{transparent:true,opacity:.55}),0,.58,0);
+const pts=[[0,0],[.42,.04],[.53,.24],[.5,.48],[.26,.76],[.12,.96],[.12,1.5]].map(([x,y])=>new THREE.Vector2(x,y));const flask=mesh(new THREE.LatheGeometry(pts,48),glass,2,.25,0);const fill=mesh(new THREE.CylinderGeometry(.37,.43,.5,40),mat(0x67c8dc,{transparent:true,opacity:.6}),2,.6,0);mesh(new THREE.TorusGeometry(.12,.012,8,32),mat(0xe4a950),2,1.45,0).rotation.x=Math.PI/2;
 const interactive=[];
 function bind(o,kind,label){o.userData.operation=kind;o.userData.label=label;interactive.push(o);return o;}
 const safety=bind(box(.65,.45,.55,mat(0x49a58c),-3,.47,-.85),'ppe','PPE station');
@@ -30,6 +32,17 @@ function pick(e){const rect=renderer.domElement.getBoundingClientRect();pointer.
 const hint=document.createElement('div');hint.style.cssText='position:absolute;bottom:8px;left:12px;right:12px;pointer-events:none;background:#102334e8;padding:7px;border-radius:5px';hint.textContent='Select an instrument or use the accessible station controls.';host.append(hint);
 renderer.domElement.addEventListener('pointermove',e=>{const o=pick(e);renderer.domElement.style.cursor=o?'pointer':'default';hint.textContent=o?o.userData.label+' — select to operate':'Select an instrument or use the accessible station controls.';});
 renderer.domElement.addEventListener('click',e=>{const o=pick(e);if(o)act(o.userData.operation);});
+const dragObjects=new Map([[reference,'reference'],[spare,'vessel'],[bottle,'reagent'],[beaker,'beaker'],[water,'water']]);
+const targets=new Map([[balancePan,'balance'],[vessel,'vessel'],[flask,'flask']]);
+const preview=createApparatusPreview(THREE,scene),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.5),point=new THREE.Vector3();
+function aim(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);}
+function hit(e,objects){aim(e);return ray.intersectObjects([...objects].filter(o=>o.visible),false)[0]?.object;}
+function destination(e){return targets.get(hit(e,targets.keys()));}
+function repaint(){renderer.render(scene,camera);}
+function clearDrag(){preview.clear();repaint();}
+renderer.domElement.style.touchAction='none';
+bindRoomDrag(renderer.domElement,{sourceAt:e=>hit(e,dragObjects.keys()),targetAt:destination,onStart:o=>preview.begin(o),onMove:(o,e)=>{const to=destination(e),kind=chemistryDropAction(state,dragObjects.get(o),to);aim(e);preview.move(ray.ray.intersectPlane(plane,point)?point:null,!!kind);hint.textContent=kind?'Release to '+kind:'Move to a compatible station';repaint();},onDrop:(o,to)=>{clearDrag();const kind=chemistryDropAction(state,dragObjects.get(o),to);if(kind)act(kind);else{$('feedback').textContent='Drop rejected: incompatible destination or incomplete preparation.';}},onCancel:clearDrag});
+
 const views=document.createElement('div');views.style.cssText='position:absolute;right:8px;top:8px;display:flex;gap:4px';for(const [label,x] of [['Overview',0],['Balance',-2],['Flask',2]]){const b=document.createElement('button');b.textContent=label;b.style.cssText='width:auto;font-size:12px;padding:4px';b.addEventListener('click',()=>{camera.position.set(x+3,3.2,label==='Overview'?8:4);camera.lookAt(x,.7,0);renderer.render(scene,camera)});views.append(b)}host.append(views);
 
 const display=document.createElement('div');display.style.cssText='position:absolute;left:12px;top:12px;background:#102334e8;padding:8px;border-radius:6px;font:14px monospace';host.append(display);
