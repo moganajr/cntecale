@@ -104,3 +104,27 @@ integration remain required. Keep real institutional records out of this pilot.
 Run npm run test:exam-recovery to exercise two actual server restarts with an
 isolated synthetic store. The other integration and browser tests explicitly
 use in-memory mode to avoid touching a configured persistent store.
+
+## Phase 1.9D — Immersive chemistry examination
+
+Students open the immersive practical from the examination dashboard. The
+existing general chemistry workbench is reused in exam mode. Its apparatus
+clicks, drag routing, solvent delivery, accessible station controls and visual
+state updates use the server examination attempt. The existing practice and
+live classroom paths remain separate. No local practice scoring, reset or
+unapproved report is available in exam mode. A disconnected or expired attempt
+cannot send further actions until the server confirms an active session.
+
+Guided mode displays the demonstrator and contextual instructions; independent
+mode provides an optional guidance toggle; formal mode suppresses the guide,
+demonstrator, solution background, corrective drop hints and local assessment.
+The timer is anchored to server time and submission is explicit or automatic
+on the server deadline. Reloading restores the current attempt, not a new one.
+The dashboard continues to handle faculty review and approved record exports.
+
+The browser acceptance scenario uses actual canvas click and drag interactions,
+then completes the virtual preparation through accessible controls and verifies
+server assessment. It checks all three modes. This is a quantitative chemistry
+pilot, not an external proctoring or lockdown system. Scientific animation
+accuracy, accessibility specialist review, institutional identity and deployment
+approval remain release gates.
