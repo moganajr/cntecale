@@ -12,7 +12,27 @@ const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,...extra});con
 box(7,.25,2.8,mat(0x879aa6),0,.1,0);box(1.7,.48,1.25,mat(0x788e9c),-2,.47,0);box(1.2,.08,.8,mat(0xc5d7dc,{metalness:.7}),-2,.75,0);const vessel=mesh(new THREE.CylinderGeometry(.37,.27,.3,40,1,true),mat(0xdceef5,{transparent:true,opacity:.65,side:THREE.DoubleSide}),-2,.94,0);const powder=mesh(new THREE.CylinderGeometry(.22,.25,.07,32),mat(0xf5f1dd),-2,.84,0);
 const glass=mat(0xb9e8f1,{transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});mesh(new THREE.CylinderGeometry(.48,.48,1.1,48,1,true),glass,0,.86,0);const liquid=mesh(new THREE.CylinderGeometry(.44,.44,.55,40),mat(0x56bfd4,{transparent:true,opacity:.55}),0,.58,0);
 const pts=[[0,0],[.42,.04],[.53,.24],[.5,.48],[.26,.76],[.12,.96],[.12,1.5]].map(([x,y])=>new THREE.Vector2(x,y));mesh(new THREE.LatheGeometry(pts,48),glass,2,.25,0);const fill=mesh(new THREE.CylinderGeometry(.37,.43,.5,40),mat(0x67c8dc,{transparent:true,opacity:.6}),2,.6,0);mesh(new THREE.TorusGeometry(.12,.012,8,32),mat(0xe4a950),2,1.45,0).rotation.x=Math.PI/2;
+const interactive=[];
+function bind(o,kind,label){o.userData.operation=kind;o.userData.label=label;interactive.push(o);return o;}
+const safety=bind(box(.65,.45,.55,mat(0x49a58c),-3,.47,-.85),'ppe','PPE station');
+const reference=bind(mesh(new THREE.CylinderGeometry(.18,.18,.25,24),mat(0xadc0cb,{metalness:.7}),-2.85,.36,.75),'calibrate','50 g reference');
+const spare=bind(mesh(new THREE.CylinderGeometry(.37,.27,.3,32,1,true),glass,-1.1,.4,.8),'container','Weighing vessel');
+const tareButton=bind(box(.25,.1,.22,mat(0xe4a950),-2,.68,.65),'tare','Tare control');
+const bottle=bind(mesh(new THREE.CylinderGeometry(.23,.23,.65,32),mat(0xe7e4cf),-.8,.58,-.85),'weigh','Reagent bottle');
+bind(mesh(new THREE.CylinderGeometry(.12,.12,.12,24),mat(0x42948a),-.8,.96,-.85),'weigh','Reagent cap');
+const stir=bind(box(.6,.15,.55,mat(0x426c88),0,.33,.75),'dissolve','Dissolution control');
+const transferControl=bind(box(.55,.15,.55,mat(0x558c9a),1,.33,.75),'transfer','Transfer control');
+const water=bind(mesh(new THREE.CylinderGeometry(.23,.28,.7,32),mat(0x70aabf),2.8,.6,-.8),'fill','Distilled water');
+const mixControl=bind(box(.5,.15,.5,mat(0x608b77),2.6,.33,.75),'mix','Mix control');
+const note=bind(box(.55,.07,.7,mat(0xd2ba8a),3,.29,.15),'record','Notebook');
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
+function pick(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);return ray.intersectObjects(interactive.filter(o=>o.visible),false)[0]?.object;}
+const hint=document.createElement('div');hint.style.cssText='position:absolute;bottom:8px;left:12px;right:12px;pointer-events:none;background:#102334e8;padding:7px;border-radius:5px';hint.textContent='Select an instrument or use the accessible station controls.';host.append(hint);
+renderer.domElement.addEventListener('pointermove',e=>{const o=pick(e);renderer.domElement.style.cursor=o?'pointer':'default';hint.textContent=o?o.userData.label+' — select to operate':'Select an instrument or use the accessible station controls.';});
+renderer.domElement.addEventListener('click',e=>{const o=pick(e);if(o)act(o.userData.operation);});
+const views=document.createElement('div');views.style.cssText='position:absolute;right:8px;top:8px;display:flex;gap:4px';for(const [label,x] of [['Overview',0],['Balance',-2],['Flask',2]]){const b=document.createElement('button');b.textContent=label;b.style.cssText='width:auto;font-size:12px;padding:4px';b.addEventListener('click',()=>{camera.position.set(x+3,3.2,label==='Overview'?8:4);camera.lookAt(x,.7,0);renderer.render(scene,camera)});views.append(b)}host.append(views);
+
 const display=document.createElement('div');display.style.cssText='position:absolute;left:12px;top:12px;background:#102334e8;padding:8px;border-radius:6px;font:14px monospace';host.append(display);
 const resize=()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera)};new ResizeObserver(resize).observe(host);
-sceneUpdate=s=>{vessel.visible=s.container;powder.visible=s.massG>0&&!s.dissolved;liquid.visible=s.dissolved&&!s.transferred;fill.visible=s.transferred;fill.scale.y=s.volumeMl?Math.max(.15,s.volumeMl/250):.15;display.textContent='BALANCE '+(s.tared?s.massG.toFixed(3)+' g':'not tared')+' | FLASK '+s.volumeMl.toFixed(1)+' mL';renderer.render(scene,camera)};resize();sceneUpdate(state);}
+sceneUpdate=s=>{spare.visible=!s.container;vessel.visible=s.container;powder.visible=s.massG>0&&!s.dissolved;liquid.visible=s.dissolved&&!s.transferred;fill.visible=s.transferred;fill.scale.y=s.volumeMl?Math.max(.15,s.volumeMl/250):.15;display.textContent='BALANCE '+(s.tared?s.massG.toFixed(3)+' g':'not tared')+' | FLASK '+s.volumeMl.toFixed(1)+' mL';renderer.render(scene,camera)};resize();sceneUpdate(state);}
 buildScene().catch(()=>{$('scene').textContent='3D preview unavailable. All accessible practical controls remain functional.'});
