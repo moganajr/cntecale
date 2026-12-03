@@ -118,3 +118,11 @@ export function waterHoldAction(s,target){
  if((target==='cylinder'||target?.startsWith('mark:'))&&s.held==='beaker'&&s.beakerMl>0&&s.cylinder==='bench'&&s.cylinderMl<100)return 'pour';
  return null;
 }
+
+/** Bounded instrument dial with discrete detents. Drag displacement is relative
+ * to the starting setting; no wraparound or unbounded values. */
+export function dialDetent(values,current,deltaPixels,pixelsPerStep=35){
+ if(!Array.isArray(values)||!values.length||!values.includes(current)||!Number.isFinite(deltaPixels)||!Number.isFinite(pixelsPerStep)||pixelsPerStep<=0)return current;
+ const index=Math.max(0,Math.min(values.length-1,values.indexOf(current)+Math.round(deltaPixels/pixelsPerStep)));
+ return values[index];
+}

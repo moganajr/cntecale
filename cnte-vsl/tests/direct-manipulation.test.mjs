@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction} from '../src/directManipulation.js';
+import {bindRoomDrag,waterDropAction,equipmentDropAction,createApparatusPreview,gearDropAction,createQuarterTurnGesture,bindStationHold,waterHoldAction,dialDetent} from '../src/directManipulation.js';
 import {newRoom,roomAction} from '../src/roomState.js';
 import {freshSpatial,applySpatialAction} from '../src/spatialClassroomCore.js';
 const canvas=new EventTarget();canvas.setPointerCapture=()=>{};let drops=[],moves=0,cancels=0;
@@ -61,3 +61,5 @@ const heldWater={...newRoom(),held:'beaker',beaker:'held',beakerMl:30,cylinder:'
 assert.equal(waterHoldAction(heldWater,'water'),'water');assert.equal(waterHoldAction(heldWater,'cylinder'),'pour');assert.equal(waterHoldAction(heldWater,'mark:20'),'pour');assert.equal(waterHoldAction(heldWater,'sink'),'sink');
 assert.equal(waterHoldAction({...heldWater,cylinderMl:100},'cylinder'),null);assert.equal(waterHoldAction({...heldWater,beakerMl:0},'sink'),null);assert.equal(waterHoldAction({...heldWater,held:null},'water'),null);
 console.log('Press-and-hold station controls: short clicks, release, pointer isolation, cancellation and station gates passed.');
+const detents=[6,9,12];assert.equal(dialDetent(detents,6,36),9);assert.equal(dialDetent(detents,6,1000),12);assert.equal(dialDetent(detents,12,-1000),6);assert.equal(dialDetent(detents,9,4),9);assert.equal(dialDetent(detents,9,NaN),9);assert.equal(dialDetent(detents,9,20,0),9);
+console.log('Bounded instrument dial detents passed.');

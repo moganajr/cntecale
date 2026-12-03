@@ -1,6 +1,8 @@
 import {analyzeCircuit} from './physicsCircuit.js';
 export const ITEMS=['supply','r1','r2','ammeter','voltmeter','switch'];
 export const TERMINALS=ITEMS.flatMap(id=>[id+':a',id+':b']);
+export const SUPPLY_SETTINGS=Object.freeze([6,9,12]);
+export const isSupplySettingAction=id=>typeof id==='string'&&/^voltage:(6|9|12)$/.test(id);
 const pair=(a,b)=>[a,b].sort().join('|');
 export function parseLeadAction(id){if(typeof id!=='string'||!id.startsWith('lead:'))return null;const ends=id.slice(5).split('|');return ends.length===2&&ends[0]!==ends[1]&&ends.every(t=>TERMINALS.includes(t))?ends:null;}
 // Wires connect named ideal terminals. Compare electrical nodes, not drawing order.
@@ -19,7 +21,7 @@ function apply(s,id){
  if(id.startsWith('terminal:')){if(s.powered)return 'Isolate power before altering leads.';const t=id.slice(9);if(!TERMINALS.includes(t)||s.items[t.split(':')[0]]!=='bench')return 'Place the instrument on the bench first.';if(!s.selected){s.selected=t;return 'Terminal selected. Choose another terminal.';}if(s.selected===t){s.selected=null;return 'Selection cancelled.';}const p=pair(s.selected,t);s.selected=null;if(s.wires.includes(p)){s.wires=s.wires.filter(w=>w!==p);return 'Lead removed.';}if(s.wires.length>=20)return 'Remove unused leads first.';s.wires.push(p);return 'Lead connected.';}
  if(id==='clear'){if(s.powered)return 'Isolate power before removing leads.';s.wires=[];s.selected=null;return 'Leads removed.';}
  if(id==='topology'){if(s.powered)return 'Isolate power before changing circuit layout.';s.topology=s.topology==='series'?'parallel':'series';s.wires=[];s.selected=null;return 'Selected '+s.topology+' circuit.';}
- if(id==='voltage'){if(s.powered)return 'Isolate power before adjusting the virtual source.';s.volts=s.volts===6?9:s.volts===9?12:6;return 'Virtual voltage set to '+s.volts+' V.';}
+ if(id==='voltage'||isSupplySettingAction(id)){if(s.powered)return 'Isolate power before adjusting the virtual source.';if(isSupplySettingAction(id)&&s.items.supply!=='bench')return 'Place the virtual supply on the bench first.';s.volts=id==='voltage'?SUPPLY_SETTINGS[(SUPPLY_SETTINGS.indexOf(s.volts)+1)%SUPPLY_SETTINGS.length]:Number(id.slice(8));return 'Virtual voltage set to '+s.volts+' V.';}
  if(id==='power'){if(s.powered){s.powered=false;return 'Virtual source isolated.';}if(!ITEMS.every(x=>s.items[x]==='bench')||!wiringMatches(s))return 'Safety interlock: inspect all connections before energizing.';s.powered=true;return 'Virtual circuit energized.';}
  if(id==='notebook'){const r=roomCircuit(s);if(!r.canMeasure)return 'A valid energized circuit is required to record an observation.';s.records.push({status:r.status,topology:s.topology,voltage:r.voltage,current:r.current,resistance:r.resistance,watts:r.watts});return 'Measurement recorded.';}
  return 'Select a relevant station or instrument.';
