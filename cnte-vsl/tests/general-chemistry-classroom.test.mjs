@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';
+import {freshSpatial,applySpatialAction,spatialAssessment,SPATIAL_LABS} from '../src/spatialClassroomCore.js';
+const lab='quantitative-chemistry',s=freshSpatial(lab),peer=freshSpatial(lab),a=id=>applySpatialAction(lab,s,{id});
+assert.ok(SPATIAL_LABS.includes(lab));a('deliver:20');assert.equal(s.volumetric.ml,20);a('ppe');a('calibrate:50');a('container');a('tare');a('weigh:NaCl:0.584');a('dissolve');a('transfer');a('fill');assert.equal(s.volumeMl,0);for(let i=0;i<4;i++)a('deliver:20');a('meniscus:100:false');a('fill');assert.equal(s.volumeMl,0);a('meniscus:100:true');a('fill');a('mix');a('record');assert.equal(spatialAssessment(lab,s).score,100);assert.equal(spatialAssessment(lab,s).passed,true);assert.equal(peer.records.length,0);assert.equal(peer.volumetric.ml,20);assert.throws(()=>a('unsupported'));console.log('Quantitative chemistry classroom state and assessment passed.');

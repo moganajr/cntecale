@@ -1,3 +1,4 @@
+import {newQuantitativeRoom,quantitativeAction,quantitativeAssessment} from './generalChemistryClassroom.js';
 import {IRR_OBJECTS,IRR_HOME,IRR_STATIONS,newIrrigationRoom,irrigationAction,irrigationReport,advanceIrrigation} from './irrigationRoomState.js';
 import {GEAR_OBJECTS,GEAR_PARTS,GEAR_HOME,GEAR_STATIONS,newGearRoom,gearRoomAction,gearRoomReport,isGearAlignmentAction} from './gearRoomState.js';
 import {ITEMS,TERMINALS,newPhysicsRoom,physicsRoomAction,physicsRoomReport,parseLeadAction,isSupplySettingAction} from './physicsRoomState.js';
@@ -5,9 +6,9 @@ import {PLANT_SLIDES,PLANT_FEATURES,newPlantRoom,plantRoomAction,plantRoomReport
 import {newRoom,roomAction,roomAssessment,advanceLiquid} from './roomState.js';
 import {newTitrationRoom,titrationRoomAction,titrationReport,advanceTitration} from './titrationRoomState.js';
 import {TRAINING_LABS,trainingScenarioForLab,newTrainingRoom,trainingReport,parseTrainingAction,trainingAction} from './trainingRoomState.js';
-export const SPATIAL_LABS=['physics','plant','water','chemistry','engineering','irrigation',...TRAINING_LABS];
-export const freshSpatial=lab=>lab==='physics'?newPhysicsRoom():lab==='plant'?newPlantRoom():lab==='water'?newRoom():lab==='chemistry'?newTitrationRoom():lab==='engineering'?newGearRoom():lab==='irrigation'?newIrrigationRoom():trainingScenarioForLab(lab)?newTrainingRoom(trainingScenarioForLab(lab)):null;
-export const spatialAssessment=(lab,s)=>lab==='physics'?physicsRoomReport(s):lab==='plant'?plantRoomReport(s):lab==='water'?roomAssessment(s):lab==='engineering'?gearRoomReport(s):lab==='irrigation'?irrigationReport(s):trainingScenarioForLab(lab)?trainingReport(s):titrationReport(s);
+export const SPATIAL_LABS=['physics','plant','water','chemistry','engineering','irrigation','quantitative-chemistry',...TRAINING_LABS];
+export const freshSpatial=lab=>lab==='quantitative-chemistry'?newQuantitativeRoom():lab==='physics'?newPhysicsRoom():lab==='plant'?newPlantRoom():lab==='water'?newRoom():lab==='chemistry'?newTitrationRoom():lab==='engineering'?newGearRoom():lab==='irrigation'?newIrrigationRoom():trainingScenarioForLab(lab)?newTrainingRoom(trainingScenarioForLab(lab)):null;
+export const spatialAssessment=(lab,s)=>lab==='quantitative-chemistry'?quantitativeAssessment(s):lab==='physics'?physicsRoomReport(s):lab==='plant'?plantRoomReport(s):lab==='water'?roomAssessment(s):lab==='engineering'?gearRoomReport(s):lab==='irrigation'?irrigationReport(s):trainingScenarioForLab(lab)?trainingReport(s):titrationReport(s);
 const waterActions=new Set(['beaker','cylinder','bench','water','sink','storage','pour','notebook']);
 const chemistryActions=new Set(['safety','flask','burette','sample','indicator','reference','bench','store','inspect','valve','notebook']);
 export function stopSpatialFlow(state){if(!state?.flow)return false;state.flow=null;state.flowAt=null;return true;}
@@ -27,6 +28,7 @@ function stationFor(lab,state,id){
 }
 export function applySpatialAction(lab,state,action){
  if(!state||!action||typeof action.id!=='string'||action.id.length>80)throw Error('Invalid spatial action');
+ if(lab==='quantitative-chemistry')return quantitativeAction(state,action.id);
  const scenario=trainingScenarioForLab(lab);if(scenario){const parsed=parseTrainingAction(scenario,action.id);if(!parsed||state.scenario!==scenario)throw Error('Unsupported training action');const result=trainingAction(state,parsed);state.spatialPose=[0,.55];return result;}
  if(action.id==='notes'){if(typeof action.text!=='string'||action.text.length>2000)throw Error('Notes must be at most 2000 characters');state.notes=action.text;return 'Interpretation updated.';}
  if(lab==='engineering'){const id=action.id;if(!GEAR_OBJECTS.includes(id)&&!Object.hasOwn(GEAR_STATIONS,id)&&!isGearAlignmentAction(id))throw Error('Unsupported engineering action');const pose=GEAR_OBJECTS.includes(id)?(state.items[id]==='store'?GEAR_HOME[id]:[0,.55]):GEAR_STATIONS[id]||[0,.55];const result=gearRoomAction(state,id);state.spatialPose=[...pose];return result;}
