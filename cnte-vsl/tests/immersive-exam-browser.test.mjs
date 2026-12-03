@@ -54,19 +54,20 @@ try{
  const steps=[
   ["document.querySelector('[data-action=container]').click()",s=>s.container],
   ["document.querySelector('[data-action=tare]').click()",s=>s.tared],
-  ["document.querySelector('#mass').value='0.584';document.querySelector('[data-action=weigh]').click()",s=>s.massG===.584],
-  ["document.querySelector('[data-action=dissolve]').click()",s=>s.dissolved],
-  ["document.querySelector('[data-action=transfer]').click()",s=>s.transferred],
+  ["document.querySelector('#mass').value='0.583';[...document.querySelectorAll('[data-mass-adjust]')].find(b=>Number(b.dataset.massAdjust)===.001).click();document.querySelector('[data-action=weigh]').click()",s=>s.massG===.584],
+  ["document.querySelector('[data-action=dissolve]').click()",s=>s.dissolved,'Illustrative stirring motion'],
+  ["document.querySelector('[data-action=transfer]').click()",s=>s.transferred,'Illustrative quantitative transfer'],
   ['@pour',s=>s.volumetric.ml===21],
   ...[41,61,81].map(n=>["document.querySelector('[data-deliver=\\\"20\\\"]').click()",s=>s.volumetric.ml===n]),
   ...[86,91,96].map(n=>["[...document.querySelectorAll('[data-deliver]')].find(b=>Number(b.dataset.deliver)===5).click()",s=>s.volumetric.ml===n]),
   ...[97,98,99,100].map(n=>["[...document.querySelectorAll('[data-deliver]')].find(b=>Number(b.dataset.deliver)===1).click()",s=>s.volumetric.ml===n]),
   ["document.querySelector('#volume').value='100';document.querySelector('#eyeLevel').checked=true;document.querySelector('#readMeniscus').click()",s=>s.volumetric.observed===100],
   ["document.querySelector('#confirmVolume').click()",s=>s.volumeMl===100],
-  ["document.querySelector('[data-action=mix]').click()",s=>s.mixed],
+  ["document.querySelector('[data-action=mix]').click()",s=>s.mixed,'Illustrative solution mixing'],
   ["document.querySelector('[data-action=record]').click()",s=>s.records.length===1]
  ];
- for(const [i,[action,done]] of steps.entries()){await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),'controls ready');if(action==='@pour'){const water=await point(2.8,.6,-.8);await mouse('mousePressed',water,1);await mouse('mouseReleased',water)}else await evaluate(action);await until(async()=>done((await api(exam,undefined,student)).attempt.state),'step '+i)}
+ for(const [i,[action,done,visual]] of steps.entries()){await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),'controls ready');if(action==='@pour'){const water=await point(2.8,.6,-.8);await mouse('mousePressed',water,1);await mouse('mouseReleased',water)}else await evaluate(action);await until(async()=>done((await api(exam,undefined,student)).attempt.state),'step '+i);if(visual)await until(()=>evaluate("document.querySelector('#operationVisual').textContent==="+JSON.stringify(visual)),visual)}
+ assert.equal(await evaluate("document.querySelector('#measurementUncertainty').hidden"),true);
  const beforeNavigation=(await api(exam,undefined,student)).attempt.state;
  const clickView=label=>evaluate("[...document.querySelectorAll('.chemistry-view-buttons button')].find(b=>b.textContent==="+JSON.stringify(label)+").click()");
  const position=()=>evaluate("document.querySelector('#navigationStatus').textContent");
@@ -82,6 +83,8 @@ try{
  await until(()=>evaluate("document.querySelector('#immersiveExamTimer').textContent==='Attempt locked'"),'locked');
  const roster=await api(exam,undefined,teacher),attempt=roster.learners[0].attempts[0];assert.equal(attempt.assessment.score,100);assert.equal(attempt.status,'submitted');
  assert.equal(await evaluate("document.querySelector('[data-action=ppe]').disabled"),true);
+ await api(exam+'/review',{studentId:student.id,attemptId:attempt.id,decision:'approved',comment:'Reviewed presentation pilot'},teacher);
+ await until(()=>evaluate("!document.querySelector('#measurementUncertainty').hidden&&document.querySelector('#measurementUncertainty').textContent.includes('not used for grading')"),'reviewed uncertainty analysis');
  for(const mode of ['guided','independent']){
   const lecturer=await api('/api/rooms',{name:'Mode lecturer',mode:'spatial',spatialLab:'quantitative-chemistry'});
   const path='/api/rooms/'+lecturer.room,identity=await api(path+'/join',{name:'Mode learner',mode:'spatial'});
@@ -105,5 +108,5 @@ try{
    await until(()=>evaluate("document.querySelector('#guide').textContent.length>0"),'optional guidance');
   }
  }
- console.log('Immersive examination browser passed: WebGL, real canvas PPE click, reference drag and solvent delivery, accessible full practical, formal restrictions, countdown, server score 100/100, guided mode, storage collection, optional independent guidance, collision-aware navigation and eye-level camera.');
+ console.log('Immersive examination browser passed: WebGL, real canvas PPE click, reference drag and solvent delivery, accessible full practical, formal restrictions, countdown, server score 100/100, guided mode, storage collection, optional independent guidance, collision-aware navigation, eye-level camera, instrument adjustments, operation animations and reviewed uncertainty display.');
 }finally{ws?.close();browser.kill();server.kill()}

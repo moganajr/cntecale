@@ -4,7 +4,7 @@ import {createDemonstrator} from './roomAvatar.js';
 const keys={KeyW:'forward',KeyS:'back',KeyA:'left',KeyD:'right',ArrowLeft:'turnLeft',ArrowRight:'turnRight',ArrowUp:'lookUp',ArrowDown:'lookDown'};
 export function createChemistryNavigation(T,scene,camera,host,canvas,{meniscusY}){
  const student=createDemonstrator(T,scene);student.root.visible=false;student.root.position.y=-.9;
- let walker=newChemistryWalker(),mode='overview',holding=false;
+ let walker=newChemistryWalker(),mode='overview',holding=false,contact=null;
  const keyboard=new Set(),touch=new Set();
  const controls=document.createElement('section');controls.className='chemistry-navigation';controls.setAttribute('aria-label','Laboratory camera and navigation');
  const views=document.createElement('div');views.className='chemistry-view-buttons';
@@ -55,5 +55,5 @@ export function createChemistryNavigation(T,scene,camera,host,canvas,{meniscusY}
   const text=mobileWalk()?(mode==='first-person'?'First-person':'Third-person')+' · X '+walker.x.toFixed(2)+' / Z '+walker.z.toFixed(2):mode==='eye-level'?'Eye-level meniscus · visual alignment only':mode.charAt(0).toUpperCase()+mode.slice(1)+' · fixed apparatus view';
   if(status.textContent!==text)status.textContent=text;
  }
- return {tick(ms,dt){if(mobileWalk())walker=stepChemistryWalker(walker,input(),dt);updateCamera();updateStatus();if(mode==='third-person')student.pose(ms/1000,{walking:walker.walking,holding})},setHolding(value){holding=!!value}};
+ return {tick(ms,dt){if(mobileWalk())walker=stepChemistryWalker(walker,input(),dt);updateCamera();updateStatus();if(mode==='third-person')student.pose(ms/1000,{walking:walker.walking,holding,contact:holding?contact:null,contactWeight:.75})},setHolding(value,point=null){holding=!!value;contact=holding&&point?point.clone():null}};
 }

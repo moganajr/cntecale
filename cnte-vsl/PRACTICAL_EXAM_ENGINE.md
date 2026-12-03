@@ -154,3 +154,23 @@ and measurement-uncertainty simulation remain future work.
 
 The immersive browser scenario verifies keyboard collision behavior, view
 switching, the eye-level view, storage collection and full examination scoring.
+
+## Phase 2B — Apparatus presentation and measurement analysis
+
+The chemistry pilot adds a digital 3D balance face, bounded fine mass-input
+adjustments, articulated learner hand contact during apparatus drag, and
+non-interactive visual props for stirring, transfer and mixing. Animations
+start only from observed changes in the existing accepted scientific state;
+no animation authorizes an action or alters a grade. Optional synthesized
+operation sounds are local, off by default, and do not record audio.
+
+The uncertainty analysis uses assumed independent standard uncertainties
+(0.002 g mass and 0.5 mL volume) and first-order propagation into calculated
+concentration. It is illustrative and does not inject random error or alter
+the existing competency rubric. It is visible in guided practice and after
+formal faculty approval, but not during an active formal examination.
+
+Heating is deliberately not added to the standard-solution procedure because
+the validated chemistry model does not require or assess heating. A separate
+validated thermal experiment and physically accurate fluid/thermal simulation
+remain future work. Visual effects are not metrology or fluid dynamics.
