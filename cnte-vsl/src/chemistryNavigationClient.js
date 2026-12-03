@@ -2,7 +2,7 @@ import {newChemistryWalker,stepChemistryWalker} from './chemistrySpatialView.js'
 import {createDemonstrator} from './roomAvatar.js';
 
 const keys={KeyW:'forward',KeyS:'back',KeyA:'left',KeyD:'right',ArrowLeft:'turnLeft',ArrowRight:'turnRight',ArrowUp:'lookUp',ArrowDown:'lookDown'};
-export function createChemistryNavigation(T,scene,camera,host,canvas,{meniscusY}){
+export function createChemistryNavigation(T,scene,camera,host,canvas,{meniscusY,meniscusX=2,eyeLabel='Eye-level meniscus'}){
  const student=createDemonstrator(T,scene);student.root.visible=false;student.root.position.y=-.9;
  let walker=newChemistryWalker(),mode='overview',holding=false,contact=null;
  const keyboard=new Set(),touch=new Set();
@@ -21,7 +21,7 @@ export function createChemistryNavigation(T,scene,camera,host,canvas,{meniscusY}
   if(mobileWalk())canvas.focus({preventScroll:true});
   updateCamera();updateStatus();
  }
- for(const [id,label] of [['overview','Overview'],['balance','Balance'],['flask','Flask'],['eye-level','Eye-level meniscus'],['first-person','First-person'],['third-person','Third-person']]){
+ for(const [id,label] of [['overview','Overview'],['balance','Balance'],['flask','Flask'],['eye-level',eyeLabel],['first-person','First-person'],['third-person','Third-person']]){
   const b=button(views,label,()=>choose(id));b.setAttribute('aria-pressed',String(id===mode));buttons.set(id,b);
  }
  const active=k=>keyboard.has(k)||touch.has(k);
@@ -43,7 +43,7 @@ export function createChemistryNavigation(T,scene,camera,host,canvas,{meniscusY}
  window.addEventListener('blur',()=>{keyboard.clear();touch.clear()});
  function updateCamera(){
   if(mode==='eye-level'){
-   const y=meniscusY();camera.position.set(2,y,2.6);camera.lookAt(2,y,0);return;
+   const y=meniscusY();camera.position.set(meniscusX,y,2.6);camera.lookAt(meniscusX,y,0);return;
   }
   if(!mobileWalk())return;
   const {x,z,yaw,pitch}=walker,fx=Math.sin(yaw),fz=-Math.cos(yaw),eye=.78;
@@ -52,7 +52,7 @@ export function createChemistryNavigation(T,scene,camera,host,canvas,{meniscusY}
   student.root.position.set(x,-.9,z);student.root.rotation.y=Math.PI-yaw;
  }
  function updateStatus(){
-  const text=mobileWalk()?(mode==='first-person'?'First-person':'Third-person')+' · X '+walker.x.toFixed(2)+' / Z '+walker.z.toFixed(2):mode==='eye-level'?'Eye-level meniscus · visual alignment only':mode.charAt(0).toUpperCase()+mode.slice(1)+' · fixed apparatus view';
+  const text=mobileWalk()?(mode==='first-person'?'First-person':'Third-person')+' · X '+walker.x.toFixed(2)+' / Z '+walker.z.toFixed(2):mode==='eye-level'?eyeLabel+' · visual alignment only':mode.charAt(0).toUpperCase()+mode.slice(1)+' · fixed apparatus view';
   if(status.textContent!==text)status.textContent=text;
  }
  return {tick(ms,dt){if(mobileWalk())walker=stepChemistryWalker(walker,input(),dt);updateCamera();updateStatus();if(mode==='third-person')student.pose(ms/1000,{walking:walker.walking,holding,contact:holding?contact:null,contactWeight:.75})},setHolding(value,point=null){holding=!!value;contact=holding&&point?point.clone():null}};

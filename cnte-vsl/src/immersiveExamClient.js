@@ -1,5 +1,5 @@
 // Immersive examination transport. The server remains the authority for every action.
-export function attachImmersiveExam({onState,onView,onMessage}){
+export function attachImmersiveExam({onState,onView,onMessage,laboratory='quantitative-chemistry'}){
  const $=id=>document.getElementById(id),panel=document.createElement('section');
  panel.className='exam-panel';panel.setAttribute('aria-label','Examination controls');
  const heading=document.createElement('h2');heading.textContent='Immersive practical';
@@ -37,6 +37,7 @@ export function attachImmersiveExam({onState,onView,onMessage}){
    const headers={Authorization:'Bearer '+identity.token};if(body!==undefined)headers['Content-Type']='application/json';
    const res=await fetch(base+(operation?'/'+operation:''),{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
    const data=await res.json();if(!res.ok)throw Error(data.error||'Examination request failed');
+   if(data.laboratory&&data.laboratory!==laboratory)throw Error('Open the assigned practical from the examination dashboard.');
    model=data;connected=true;receivedAt=performance.now();serverAt=current()?.serverTime??Date.now();
    if(current()){
     const signature=JSON.stringify([current().id,current().state]);

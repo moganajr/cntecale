@@ -174,3 +174,29 @@ Heating is deliberately not added to the standard-solution procedure because
 the validated chemistry model does not require or assess heating. A separate
 validated thermal experiment and physically accurate fluid/thermal simulation
 remain future work. Visual effects are not metrology or fluid dynamics.
+
+## Phase 2C.1 — Density measurement practical
+
+Density is a separate registered laboratory adapter under the existing
+quantitative chemistry classroom, accessible from the catalogue or the
+standard-solution room. Lecturers select the density activity when configuring
+an examination. The server selects one of three benign synthetic sample variants.
+Existing standard-solution assignments and assessment remain unchanged.
+
+The workbench includes PPE, reference mass, tare, virtual sample collection,
+net mass, graduated-cylinder eye-level observation, learner-entered density
+calculation, record export, and reused first/third-person views with articulated
+avatars. Local guided and independent practice are available. The exam service
+uses the existing deadlines, attempt limits, review and opt-in durable records.
+Formal views omit guidance, model score and uncertainty analysis until review.
+
+Density is calculated from measured net mass divided by observed volume; the
+calculation criterion uses the learner's accepted observation rather than a
+hidden true value. The uncertainty display uses assumed independent standard
+uncertainties of 0.002 g and 0.5 mL. Samples, instruments and visual scale are
+educational simulations, not certified measurements. The pilot is not a
+proctoring or locked examination environment.
+
+The automated tests cover all three sample variants, a calculation error,
+formal adapter selection, browser apparatus click/drag, eye-level view, faculty
+approval and approved export; recovery also restores the new density attempt.

@@ -56,18 +56,19 @@ function teacherView(){
 }
 function studentView(){
  $('learner').hidden=false;
- if(model.configured===false){$('assignment').textContent='Waiting for lecturer configuration.';$('start').disabled=true;$('controls').hidden=true;return}
- const a=model.attempt,active=a?.status==='active';
+ if(model.configured===false){$('immersiveLink').hidden=true;$('assignment').textContent='Waiting for lecturer configuration.';$('start').disabled=true;$('controls').hidden=true;return}
+ const a=model.attempt,active=a?.status==='active',densityLab=model.laboratory==='density';
+ $('immersiveLink').hidden=false;$('immersiveLink').href=densityLab?'density-room.html?exam=1':'general-chemistry-room.html?exam=1';$('immersiveLink').textContent=densityLab?'Open density measurement practical':'Open immersive 3D practical';
  $('title').textContent='Student · '+model.mode;
  $('assignment').textContent=a?a.assignment.prompt+' — '+a.status:'Ready to start the assigned practical.';
  $('start').disabled=active||(a&&model.attemptLimit!==null&&a.number>=model.attemptLimit);
- $('start').hidden=active;$('controls').hidden=!active;$('guidanceToggle').hidden=model.mode!=='independent';
- $('guide').textContent=active&&(model.mode==='guided'||model.mode==='independent'&&$('showGuide').checked)?chemistryGuide(a.state,a.state.volumetric).text:'';
+ $('start').hidden=active||densityLab;$('controls').hidden=!active||densityLab;$('guidanceToggle').hidden=densityLab||model.mode!=='independent';
+ $('guide').textContent=!densityLab&&active&&(model.mode==='guided'||model.mode==='independent'&&$('showGuide').checked)?chemistryGuide(a.state,a.state.volumetric).text:'';
  $('evidence').textContent=a?JSON.stringify({attempt:a.number,status:a.status,measurements:a.state,assessment:a.assessment,review:a.review},null,2):'No attempt started.';
  timer();
 }
 function render(){if(identity.role==='lecturer')teacherView();else studentView();$('storageStatus').textContent=model.configured===false?'No examination configured.':model.persistent?'Durable pilot storage enabled.':'Temporary pilot storage only.';$('exportApproved').hidden=model.configured===false}
-$('configure').onsubmit=e=>{e.preventDefault();run('',{mode:$('mode').value,durationMinutes:$('duration').valueAsNumber,attemptLimit:$('limit').valueAsNumber})};
+$('configure').onsubmit=e=>{e.preventDefault();run('',{activity:$('activity').value,mode:$('mode').value,durationMinutes:$('duration').valueAsNumber,attemptLimit:$('limit').valueAsNumber})};
 $('exportApproved').onclick=async()=>{try{const report=await request('report');if(!report.records.length){status('No faculty-approved records to export.');return}const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='cnte-vsl-approved-examination.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Approved report prepared.')}catch(e){status(e.message)}};
 $('refresh').onclick=()=>run();$('start').onclick=()=>run('start',{});$('submit').onclick=()=>{if(confirm('Submit and lock this practical?'))run('submit',{})};$('showGuide').onchange=()=>{if(model)studentView()};
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{let actionId=b.dataset.act;if(actionId==='calibrate')actionId+=':'+$('reference').valueAsNumber;if(actionId==='weigh')actionId+=':'+$('reagent').value+':'+$('mass').valueAsNumber;if(actionId==='meniscus')actionId+=':'+$('volume').valueAsNumber+':'+$('eyeLevel').checked;run('action',{actionId})};

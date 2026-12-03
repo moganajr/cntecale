@@ -1,6 +1,7 @@
 import {newRoom,roomAssessment} from '../src/roomState.js';
 import {newQuantitativeRoom,quantitativeAction,quantitativeAssessment} from '../src/generalChemistryClassroom.js';
 import {applySpatialAction,stopSpatialFlow} from '../src/spatialClassroomCore.js';
+import {DENSITY_SAMPLES,newDensityRoom,densityAction,densityAssessment} from '../src/densityPractical.js';
 
 const waterTargets=Object.freeze({'water-30':30,'water-50':50,'water-70':70,'water-100':100});
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
@@ -10,6 +11,7 @@ export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
   action:(state,action)=>quantitativeAction(state,action.id),
   assess:quantitativeAssessment
  }),
+ density:Object.freeze({validate:a=>{if(!Object.hasOwn(DENSITY_SAMPLES,a.id))throw Error('Unknown density assignment')},create:a=>newDensityRoom(a.id),action:(s,a)=>densityAction(s,a.id),assess:densityAssessment}),
  water:Object.freeze({
   validate:assignment=>{if(!Object.hasOwn(waterTargets,assignment.id))throw Error('Unknown water assignment')},
   create:assignment=>newRoom(waterTargets[assignment.id]),
