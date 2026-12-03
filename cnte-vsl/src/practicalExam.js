@@ -1,0 +1,73 @@
+import {chemistryGuide} from './generalChemistryGuide.js';
+const $=id=>document.getElementById(id);
+let identity;try{identity=JSON.parse(sessionStorage.getItem('cnte-vsl-spatial-session')||'null')}catch{}
+let model=null,busy=false,serverAt=0,receivedAt=0;
+const valid=identity?.spatialLab==='quantitative-chemistry'&&typeof identity.token==='string'&&/^[A-F0-9]{8}$/.test(identity.room);
+const base=valid?'/api/rooms/'+identity.room+'/exam':'';
+const status=text=>{$('status').textContent=text};
+function node(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n}
+function button(label,fn){const b=node('button',label);b.type='button';b.onclick=fn;return b}
+function input(label,type='text',value=''){const wrapper=node('label',label),field=node('input');field.type=type;field.value=value;wrapper.append(field);return {wrapper,field}}
+async function request(operation='',body){
+ const headers={Authorization:'Bearer '+identity.token};
+ if(body!==undefined)headers['Content-Type']='application/json';
+ const res=await fetch(base+(operation?'/'+operation:''),{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+ const data=await res.json();if(!res.ok)throw Error(data.error||'Request failed');return data;
+}
+async function run(operation='',body,quiet=false){
+ if(busy)return;busy=true;
+ try{model=await request(operation,body);receivedAt=performance.now();serverAt=model.attempt?.serverTime??model.serverTime??Date.now();render();if(!quiet)status('Connected to the examination service.');if(model.feedback)$('feedback').textContent=model.feedback}
+ catch(e){status(e.message);if(operation==='action'||operation==='submit'){try{model=await request();receivedAt=performance.now();serverAt=model.attempt?.serverTime??Date.now();render()}catch{}}}
+ finally{busy=false}
+}
+function timer(){
+ const a=model?.attempt;
+ if(!a||a.deadlineAt===null){$('timer').textContent=a?'Untimed practical':'';return}
+ if(a.status!=='active'){$('timer').textContent='Attempt locked';return}
+ const seconds=Math.max(0,Math.ceil((a.deadlineAt-serverAt-(performance.now()-receivedAt))/1000));
+ $('timer').textContent='Remaining: '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ if(seconds===0)$('controls').hidden=true;
+}
+function teacherView(){
+ $('configure').hidden=!!model.config;$('faculty').hidden=!model.config;
+ if(!model.config)return;
+ $('title').textContent='Lecturer · '+model.config.mode;
+ const roster=$('roster');roster.replaceChildren();
+ for(const learner of model.learners){
+  const row=node('section');row.append(node('h3',learner.name));
+  if(model.config.mode==='examination'&&!learner.attempts.length){
+   const {wrapper,field}=input('Additional minutes','number',String(learner.extraMinutes));field.min=0;field.max=480;
+   row.append(wrapper,button('Save time accommodation',()=>run('accommodation',{studentId:learner.id,extraMinutes:field.valueAsNumber})));
+  }
+  if(!learner.attempts.length)row.append(node('p','No attempts yet.'));
+  for(const a of learner.attempts){
+   row.append(node('p','Attempt '+a.number+' · '+a.status+(a.assessment?' · model score '+a.assessment.score+'/100':'')));
+   if(a.review)row.append(node('p',a.review.decision+' · '+(a.review.rubricScore??'No rubric score')+' · '+a.review.comment));
+   if(a.status==='submitted'){
+    const comment=input('Review comment'),scores={};
+    row.append(comment.wrapper);
+    for(const criterion of model.config.rubric||[]){const {wrapper,field}=input(criterion.label+' ('+criterion.weight+'%)','number');field.min=0;field.max=100;scores[criterion.id]=field;row.append(wrapper)}
+    const review=decision=>{const pairs=Object.entries(scores),filled=pairs.filter(([,f])=>f.value!=='');if(filled.length&&filled.length!==pairs.length){status('Enter all rubric scores or leave all blank.');return}run('review',{studentId:learner.id,attemptId:a.id,decision,comment:comment.field.value,criteria:filled.length?Object.fromEntries(pairs.map(([id,f])=>[id,f.valueAsNumber])):null})};
+    row.append(button('Approve attempt',()=>review('approved')),button('Return for review',()=>review('returned')));
+   }
+  }
+  roster.append(row);
+ }
+}
+function studentView(){
+ $('learner').hidden=false;
+ if(model.configured===false){$('assignment').textContent='Waiting for lecturer configuration.';$('start').disabled=true;$('controls').hidden=true;return}
+ const a=model.attempt,active=a?.status==='active';
+ $('title').textContent='Student · '+model.mode;
+ $('assignment').textContent=a?a.assignment.prompt+' — '+a.status:'Ready to start the assigned practical.';
+ $('start').disabled=active||(a&&model.attemptLimit!==null&&a.number>=model.attemptLimit);
+ $('start').hidden=active;$('controls').hidden=!active;$('guidanceToggle').hidden=model.mode!=='independent';
+ $('guide').textContent=active&&(model.mode==='guided'||model.mode==='independent'&&$('showGuide').checked)?chemistryGuide(a.state,a.state.volumetric).text:'';
+ $('evidence').textContent=a?JSON.stringify({attempt:a.number,status:a.status,measurements:a.state,assessment:a.assessment,review:a.review},null,2):'No attempt started.';
+ timer();
+}
+function render(){if(identity.role==='lecturer')teacherView();else studentView()}
+$('configure').onsubmit=e=>{e.preventDefault();run('',{mode:$('mode').value,durationMinutes:$('duration').valueAsNumber,attemptLimit:$('limit').valueAsNumber})};
+$('refresh').onclick=()=>run();$('start').onclick=()=>run('start',{});$('submit').onclick=()=>{if(confirm('Submit and lock this practical?'))run('submit',{})};$('showGuide').onchange=()=>{if(model)studentView()};
+for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{let actionId=b.dataset.act;if(actionId==='calibrate')actionId+=':'+$('reference').valueAsNumber;if(actionId==='weigh')actionId+=':'+$('reagent').value+':'+$('mass').valueAsNumber;if(actionId==='meniscus')actionId+=':'+$('volume').valueAsNumber+':'+$('eyeLevel').checked;run('action',{actionId})};
+if(valid){run();if(identity.role==='student'){setInterval(timer,250);setInterval(()=>run('',undefined,true),2000)}}else status('Join or create a quantitative chemistry classroom first.');

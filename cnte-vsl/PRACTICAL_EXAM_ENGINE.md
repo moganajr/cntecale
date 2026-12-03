@@ -46,3 +46,28 @@ optional weighted criteria separately. No grades are written to CNTE.
 Run npm test for the domain and regression suites, npm run test:integration
 for existing live classrooms, and npm run test:browser on a Chrome-equipped
 machine (set CHROME_PATH if needed).
+
+## Phase 1.9B — Local live examination pilot
+
+The server now exposes classroom-scoped exam configuration, start, action,
+submit, accommodation and review operations for quantitative chemistry.
+The local classroom session determines the role and student identity. Student
+responses omit raw action logs and formal assessment results until review.
+The server polls exam deadlines every 250 ms, and the browser displays a
+countdown anchored to server time. A lecturer cannot close a classroom with
+active attempts; a timed attempt must fit within the classroom lifetime.
+
+Create/join a quantitative chemistry classroom on the local development server,
+then follow the Practical examination pilot link from the chemistry workbench.
+The separate accessible controls support the existing chemistry model; no 3D
+exam integration or external proctoring is implied. The standard assignment is
+fixed in this pilot. The browser flow is tested only on a localhost server with
+no preview key; network hosting requires the existing authenticated gateway.
+
+The engine still uses in-memory data. Do not use real learners or institutional
+grades. Durable institutional records, recovery after server restart, identity
+integration, immersive exam controls and secure examination supervision remain
+release gates. Classroom expiry or server restart makes pilot records unavailable.
+
+Run npm run test:exam-integration (approximately one minute for actual expiry)
+and npm run test:browser (both classroom and examination acceptance).
