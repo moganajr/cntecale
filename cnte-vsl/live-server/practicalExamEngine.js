@@ -24,9 +24,16 @@ function rubric(value){
  if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.reduce((sum,r)=>sum+r.weight,0)!==100)throw Error('Rubric requires unique criteria totaling 100');
  return rows;
 }
-export function createPracticalExamEngine({adapters,clock=Date.now,choose=randomInt,id=randomUUID}={}){
+export function createPracticalExamEngine({adapters,clock=Date.now,choose=randomInt,id=randomUUID,restored=null}={}){
  if(!adapters||typeof adapters!=='object')throw Error('Laboratory adapters required');
  const configs=new Map(),attempts=new Map();
+ let revision=0;
+ if(restored!==null){
+  if(restored.schema!==1||!Array.isArray(restored.configs)||!Array.isArray(restored.attempts))throw Error('Invalid examination snapshot');
+  for(const c of restored.configs){if(!c||typeof c.id!=='string'||!Object.hasOwn(adapters,c.lab)||!Object.hasOwn(PRACTICAL_MODES,c.mode)||configs.has(c.id))throw Error('Invalid restored practical');configs.set(c.id,copy(c))}
+  for(const a of restored.attempts){if(!a||typeof a.id!=='string'||!configs.has(a.examId)||attempts.has(a.id)||!['active','submitted','reviewed'].includes(a.status)||!Array.isArray(a.audit))throw Error('Invalid restored attempt');attempts.set(a.id,copy(a))}
+  revision=integer(restored.revision,'snapshot revision',0,Number.MAX_SAFE_INTEGER);
+ }
  const now=()=>integer(clock(),'server time',0,Number.MAX_SAFE_INTEGER);
  function config(key){const c=configs.get(key);if(!c)throw Error('Unknown practical');return c}
  function attempt(key){const a=attempts.get(key);if(!a)throw Error('Unknown attempt');return a}
@@ -45,7 +52,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
   const c={id:key,lab,mode,assignments,durationMinutes:formal?integer(input.durationMinutes,'duration',1,480):null,
    attemptLimit:formal?integer(input.attemptLimit,'attempt limit',1,20):null,
    rubric:rubric(input.rubric)};
-  configs.set(key,c);return copy(c);
+  configs.set(key,c);revision++;return copy(c);
  }
  function start(key,participantId,{extraMinutes=0}={}){
   const c=config(key),participant=text(participantId,'participant ID'),at=now();
@@ -60,7 +67,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
    assignment:copy(assignment),startedAt:at,deadlineAt:c.durationMinutes===null?null:at+(c.durationMinutes+extraMinutes)*60000,
    extraMinutes,status:'active',state:copy(adapters[c.lab].create(copy(assignment))),assessment:null,review:null,audit:[]};
   if(attempts.has(a.id))throw Error('Duplicate attempt ID');
-  event(a,'started',at);attempts.set(a.id,a);return copy(a);
+  event(a,'started',at);attempts.set(a.id,a);revision++;return copy(a);
  }
  function finalize(a,at,reason){
   if(a.status!=='active')return;
@@ -69,7 +76,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
   const assessment=copy(adapter.assess(state));
   if(!assessment||!Number.isFinite(assessment.score)||assessment.score<0||assessment.score>100)throw Error('Invalid laboratory assessment');
   a.state=state;a.assessment=assessment;a.status='submitted';a.submittedAt=at;a.submissionReason=reason;
-  event(a,'submitted',at,{reason});
+  event(a,'submitted',at,{reason});revision++;
  }
  function expire(a,at){if(a.status==='active'&&a.deadlineAt!==null&&at>=a.deadlineAt)finalize(a,a.deadlineAt,'expired')}
  function active(key){const a=attempt(key),at=now();expire(a,at);if(a.status!=='active')throw Error('Attempt is locked');return [a,at]}
@@ -78,7 +85,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
   if(!action||typeof action.id!=='string'||!action.id.trim()||action.id.length>80)throw Error('Invalid practical action');
   if(a.audit.length>=5000)throw Error('Practical action limit reached; submit the attempt');
   const result=adapters[a.lab].action(next,copy(action),at);
-  a.state=next;event(a,'action',at,{actionId:action.id});
+  a.state=next;event(a,'action',at,{actionId:action.id});revision++;
   // This is a trusted service result, not a student response. The hosting
   // service must project state separately and omit embedded guidance/events.
   return {attempt:copy(a),feedback:PRACTICAL_MODES[a.mode].correction?copy(result):null};
@@ -99,7 +106,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
    rubricScore=Math.round(rubricScore*100)/100;
   }
   a.review={facultyId:reviewer,decision,comment,criteria:copy(criteria),rubricScore,at};
-  a.status='reviewed';event(a,'reviewed',at,{decision});return copy(a);
+  a.status='reviewed';event(a,'reviewed',at,{decision});revision++;return copy(a);
  }
- return Object.freeze({register,start,perform,submit,inspect,tick,review});
+ return Object.freeze({register,start,perform,submit,inspect,tick,review,revision:()=>revision,snapshot:()=>copy({schema:1,revision,configs:[...configs.values()],attempts:[...attempts.values()]})});
 }

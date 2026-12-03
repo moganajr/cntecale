@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {mkdtemp,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const root=fileURLToPath(new URL('..',import.meta.url)),port=20000+Math.floor(Math.random()*7000),base='http://127.0.0.1:'+port;
+const dir=await mkdtemp(join(tmpdir(),'cnte-exam-recovery-')),store=join(dir,'records.json');
+let server;
+async function stop(){if(server&&server.exitCode===null&&server.signalCode===null){const done=once(server,'exit');server.kill();await done}server=null}
+async function start(){server=spawn(process.execPath,['live-server/server.js'],{cwd:root,env:{...process.env,HOST:'127.0.0.1',PORT:String(port),LIVE_PREVIEW_KEY:'',VSL_EXAM_STORE:store},stdio:'ignore'});for(let i=0;i<100;i++){try{if((await fetch(base+'/api/health')).ok)return}catch{}await sleep(100)}throw Error('Server unavailable')}
+async function api(path,body,identity){
+ const headers={'Content-Type':'application/json'};if(identity)headers.Authorization='Bearer '+identity.token;
+ const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body)});const data=await r.json();assert.ok(r.ok,JSON.stringify(data));return data;
+}
+try{
+ await start();
+ const lecturer=await api('/api/rooms',{name:'Recovery lecturer',mode:'spatial',spatialLab:'quantitative-chemistry'});
+ const room='/api/rooms/'+lecturer.room,exam=room+'/exam';
+ const student=await api(room+'/join',{name:'Recovery student',mode:'spatial'});
+ await api(exam,{mode:'examination',durationMinutes:15,attemptLimit:1},lecturer);
+ const peer=await api(room+'/join',{name:'Recovery peer',mode:'spatial'});
+ const initial=await api(exam+'/start',{},student);
+ const peerAttempt=await api(exam+'/start',{},peer);
+ await api(exam+'/action',{actionId:'ppe'},student);
+ await api(exam+'/action',{actionId:'calibrate:50'},student);
+ const saved=await readFile(store,'utf8');
+ for(const identity of [lecturer,student,peer])assert.equal(saved.includes(identity.token),false);
+ await stop();await start();
+ const recovered=await api(exam,undefined,student);
+ assert.equal(recovered.persistent,true);assert.equal(recovered.attempt.id,initial.attempt.id);assert.equal(recovered.attempt.deadlineAt,initial.attempt.deadlineAt);
+ assert.equal(recovered.attempt.state.calibrated,true);assert.equal((await api(exam,undefined,peer)).attempt.id,peerAttempt.attempt.id);
+ for(const actionId of ['container','tare','weigh:NaCl:0.584','dissolve','transfer','deliver:20','deliver:20','deliver:20','deliver:20','meniscus:100:true','fill','mix','record'])await api(exam+'/action',{actionId},student);
+ const submission=await api(exam+'/submit',{},student);assert.equal(submission.attempt.status,'submitted');
+ assert.equal((await api(exam+'/report',undefined,student)).records.length,0);
+ const teacher=await api(exam,undefined,lecturer),attempt=teacher.learners.find(u=>u.id===student.id).attempts[0];
+ assert.equal(attempt.assessment.score,100);
+ await api(exam+'/review',{studentId:student.id,attemptId:attempt.id,decision:'approved',comment:'Verified pilot'},lecturer);
+ await stop();await start();
+ const approved=await api(exam+'/report',undefined,student);
+ assert.equal(approved.records.length,1);assert.equal(approved.records[0].assessment.score,100);assert.equal(approved.records[0].review.decision,'approved');
+ assert.equal((await api(exam+'/report',undefined,peer)).records.length,0);
+ const recoveredTeacher=await api(exam,undefined,lecturer),savedAttempt=recoveredTeacher.learners.find(u=>u.id===student.id).attempts[0];
+ assert.equal(savedAttempt.audit.at(-1).type,'reviewed');assert.equal(savedAttempt.audit.length,attempt.audit.length+1);
+ assert.equal((await api(exam+'/report',undefined,lecturer)).records.length,1);
+ console.log('Persistent examination recovery passed: active state, original deadline, roster, approved score, audit and role-scoped export across two server restarts.');
+}finally{await stop()}

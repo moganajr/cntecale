@@ -12,13 +12,14 @@ import {MEDICAL_SCENARIOS,medicalPracticalAssessment} from '../src/medicalProced
 import {makeClassroomState,enrollLearner,applyClassroomCommand,classroomSnapshot} from '../src/classroomCore.js';
 import {advanceSpatialFlow,stopSpatialFlow} from '../src/spatialClassroomCore.js';
 import {createLiveExamService} from './liveExamService.js';
+import {createExamStore} from './examStore.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const port=Number(process.env.PORT||8080),host=process.env.HOST||'127.0.0.1';
 const previewKey=process.env.LIVE_PREVIEW_KEY||'';
 if(!['127.0.0.1','localhost'].includes(host)&&previewKey.length<16)throw Error('Network hosting requires LIVE_PREVIEW_KEY of at least 16 characters (pilot safeguard).');
 function previewAllowed(req){if(!previewKey)return true;const candidate=String(req.headers['x-cnte-preview-key']||'');const a=Buffer.from(candidate),b=Buffer.from(previewKey);return a.length===b.length&&timingSafeEqual(a,b)}
 const rooms=new Map(),roomTtl=4*60*60*1000,MAX_ROOMS=50,MAX_LEARNERS=40;
-const examService=createLiveExamService({getRoom:id=>rooms.get(id),roomLifetimeMs:roomTtl});
+const examService=createLiveExamService({getRoom:id=>rooms.get(id),roomLifetimeMs:roomTtl,store:createExamStore(process.env.VSL_EXAM_STORE,root)});
 const secret=()=>randomBytes(24).toString('base64url');
 const code=()=>randomBytes(4).toString('hex').toUpperCase();
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json'};
@@ -32,9 +33,9 @@ const server=http.createServer(async(req,res)=>{const pathname=new URL(req.url,'
  if(req.method==='GET'&&pathname==='/api/health')return reply(res,200,{status:'ok',prototype:true,rooms:rooms.size});
  if(req.method==='POST'&&pathname.startsWith('/api/rooms')&&!previewAllowed(req))return reply(res,403,{error:'Invalid classroom preview access key'});
  if(await examService.handle(req,res,pathname,decodeBody,reply))return;
- if(req.method==='POST'&&pathname==='/api/rooms'){try{if(rooms.size>=MAX_ROOMS)return reply(res,429,{error:'Server room limit reached'});const b=await decodeBody(req),name=safeName(b.name);if(name.length<2)return reply(res,400,{error:'Lecturer display name is required'});let id;do{id=code()}while(rooms.has(id));const token=secret(),mode=b.mode==='spatial'?'spatial':b.mode==='equipment'?'equipment':'titration',equipmentId=EQUIPMENT[b.equipmentId]?b.equipmentId:'electrical-panel';rooms.set(id,{...makeClassroomState({mode,equipmentId,teacherName:name,spatialLab:b.spatialLab}),code:id,teacherToken:token,teacherName:name,clients:new Set(),created:Date.now()});return reply(res,201,{room:id,token,role:'lecturer',name,mode,spatialLab:rooms.get(id).spatialLab})}catch(e){return reply(res,400,{error:e.message})}}
+ if(req.method==='POST'&&pathname==='/api/rooms'){try{if(rooms.size>=MAX_ROOMS)return reply(res,429,{error:'Server room limit reached'});const b=await decodeBody(req),name=safeName(b.name);if(name.length<2)return reply(res,400,{error:'Lecturer display name is required'});let id;do{id=code()}while(rooms.has(id)||examService.hasSession(id));const token=secret(),mode=b.mode==='spatial'?'spatial':b.mode==='equipment'?'equipment':'titration',equipmentId=EQUIPMENT[b.equipmentId]?b.equipmentId:'electrical-panel';rooms.set(id,{...makeClassroomState({mode,equipmentId,teacherName:name,spatialLab:b.spatialLab}),code:id,teacherToken:token,teacherName:name,clients:new Set(),created:Date.now()});return reply(res,201,{room:id,token,role:'lecturer',name,mode,spatialLab:rooms.get(id).spatialLab})}catch(e){return reply(res,400,{error:e.message})}}
  const join=pathname.match(/^\/api\/rooms\/([A-F0-9]{8})\/join$/);
- if(req.method==='POST'&&join){try{const room=rooms.get(join[1]);if(!room)return reply(res,404,{error:'Classroom not found or expired'});const b=await decodeBody(req),name=safeName(b.name);if(b.mode&&b.mode!==room.mode)return reply(res,400,{error:'Classroom type does not match'});if(name.length<2)return reply(res,400,{error:'Student display name is required'});if(room.learners.size>=MAX_LEARNERS)return reply(res,429,{error:'Class is full'});const id=secret().slice(0,12),token=secret();const learner=enrollLearner(room,id,name);learner.token=token;learner.sockets=new Set();return reply(res,201,{room:room.code,token,role:'student',id,name,mode:room.mode,spatialLab:room.spatialLab})}catch(e){return reply(res,400,{error:e.message})}}
+ if(req.method==='POST'&&join){try{const room=rooms.get(join[1]);if(!room)return reply(res,404,{error:'Classroom not found or expired'});const b=await decodeBody(req),name=safeName(b.name);if(b.mode&&b.mode!==room.mode)return reply(res,400,{error:'Classroom type does not match'});if(name.length<2)return reply(res,400,{error:'Student display name is required'});if(room.learners.size>=MAX_LEARNERS)return reply(res,429,{error:'Class is full'});const id=secret().slice(0,12),token=secret();const learner=enrollLearner(room,id,name);learner.token=token;learner.sockets=new Set();examService.syncRoom(room);return reply(res,201,{room:room.code,token,role:'student',id,name,mode:room.mode,spatialLab:room.spatialLab})}catch(e){return reply(res,400,{error:e.message})}}
  if(req.method!=='GET'&&req.method!=='HEAD')return reply(res,405,{error:'Unsupported request'});
  const route=pathname==='/'?'/index.html':pathname;
  const full=path.resolve(root,'.'+route);

@@ -9,7 +9,7 @@ import {WebSocket} from 'ws';
 const root=fileURLToPath(new URL('..',import.meta.url)),port=24000+Math.floor(Math.random()*7000),debug=32000+Math.floor(Math.random()*7000),base='http://127.0.0.1:'+port;
 const profile=await mkdtemp(join(tmpdir(),'cnte-exam-browser-'));
 const chrome=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const server=spawn(process.execPath,['live-server/server.js'],{cwd:root,env:{...process.env,HOST:'127.0.0.1',PORT:String(port),LIVE_PREVIEW_KEY:''},stdio:'ignore'});
+const server=spawn(process.execPath,['live-server/server.js'],{cwd:root,env:{...process.env,HOST:'127.0.0.1',PORT:String(port),LIVE_PREVIEW_KEY:'',VSL_EXAM_STORE:''},stdio:'ignore'});
 const browser=spawn(chrome,['--headless=new','--no-first-run','--remote-debugging-port='+debug,'--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
 const sockets=[];
 async function until(check,label){for(let i=0;i<150;i++){try{const result=await check();if(result)return result}catch{}await sleep(100)}throw Error('Timed out: '+label)}
@@ -31,8 +31,8 @@ try{
  const learnerIdentity=await api('/api/rooms/'+teacherIdentity.room+'/join',{name:'Browser learner',mode:'spatial'});
  async function openExam(identity){
   const page=await tab(base+'/practical-exam.html');
-  await until(()=>page("document.readyState==='complete'"),'page');
-  await page("sessionStorage.setItem('cnte-vsl-spatial-session',"+JSON.stringify(JSON.stringify(identity))+");location.reload()");
+  await until(()=>page("location.pathname.endsWith('practical-exam.html')&&document.readyState==='complete'"),'page');
+  await page("sessionStorage.setItem('cnte-vsl-spatial-session',"+JSON.stringify(JSON.stringify(identity))+");setTimeout(()=>location.reload(),50)");
   return page
  }
  const teacher=await openExam(teacherIdentity);
@@ -52,5 +52,10 @@ try{
  await until(()=>teacher("document.body.innerText.includes('Attempt 1 · submitted')"),'faculty submitted attempt');
  await teacher("[...document.querySelectorAll('button')].find(b=>b.textContent==='Approve attempt').click()");
  await until(()=>learner("JSON.parse(document.querySelector('#evidence').textContent).review?.decision==='approved'"),'faculty review received');
- console.log('Examination browser acceptance passed: lecturer config, student timer, restricted guidance, server actions, submission and faculty approval.');
+ await learner("(()=>{const original=URL.createObjectURL;URL.createObjectURL=function(blob){window.testExport=blob;return original.call(URL,blob)};HTMLAnchorElement.prototype.click=function(){window.testFilename=this.download};document.querySelector('#exportApproved').click()})()");
+ await until(()=>learner("!!window.testExport&&!!window.testFilename"),'approved export');
+ const downloaded=await learner("window.testExport.text().then(JSON.parse)");
+ assert.equal(downloaded.records.length,1);assert.equal(downloaded.records[0].review.decision,'approved');
+ assert.equal(await learner("window.testFilename"),'cnte-vsl-approved-examination.json');
+ console.log('Examination browser acceptance passed: lecturer config, student timer, restricted guidance, server actions, submission, faculty approval and approved report export.');
 }finally{for(const ws of sockets)ws.close();browser.kill();server.kill()}

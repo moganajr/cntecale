@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {setTimeout as pause} from 'node:timers/promises';
 import {WebSocket} from 'ws';
 const port=20000+Math.floor(Math.random()*20000),base='http://127.0.0.1:'+port,preview='local-integration-1234567890';
-const child=spawn(process.execPath,['live-server/server.js'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,PORT:String(port),HOST:'127.0.0.1',LIVE_PREVIEW_KEY:preview},stdio:'ignore'}),sockets=[];
+const child=spawn(process.execPath,['live-server/server.js'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,PORT:String(port),HOST:'127.0.0.1',LIVE_PREVIEW_KEY:preview,VSL_EXAM_STORE:''},stdio:'ignore'}),sockets=[];
 const api=async(path,body)=>{const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json','X-CNTE-Preview-Key':preview},body:JSON.stringify(body)});return [r.status,await r.json()]};
 function next(ws,predicate){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{ws.off('message',fn);reject(Error('Snapshot timeout'))},6000);function fn(raw){const d=JSON.parse(raw);if(predicate(d)){clearTimeout(timer);ws.off('message',fn);resolve(d)}}ws.on('message',fn)})}
 async function connect(id){const ws=new WebSocket(base.replace('http','ws')+'/live?room='+id.room+'&token='+id.token);sockets.push(ws);const ready=next(ws,d=>d.type==='snapshot');await ready;return ws}

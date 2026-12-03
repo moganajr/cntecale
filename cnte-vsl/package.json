@@ -11,6 +11,7 @@
     "test:integration": "node tests/live-integration.test.mjs && node tests/spatial-classroom.test.mjs",
     "test:browser": "node tests/quantitative-browser.test.mjs && node tests/live-exam-browser.test.mjs",
     "test:exam-integration": "node tests/live-exam-integration.test.mjs",
+    "test:exam-recovery": "node tests/exam-recovery.test.mjs",
     "start": "node live-server/server.js",
     "serve": "python3 -m http.server 8080"
   },

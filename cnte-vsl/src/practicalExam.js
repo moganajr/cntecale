@@ -66,8 +66,9 @@ function studentView(){
  $('evidence').textContent=a?JSON.stringify({attempt:a.number,status:a.status,measurements:a.state,assessment:a.assessment,review:a.review},null,2):'No attempt started.';
  timer();
 }
-function render(){if(identity.role==='lecturer')teacherView();else studentView()}
+function render(){if(identity.role==='lecturer')teacherView();else studentView();$('storageStatus').textContent=model.configured===false?'No examination configured.':model.persistent?'Durable pilot storage enabled.':'Temporary pilot storage only.';$('exportApproved').hidden=model.configured===false}
 $('configure').onsubmit=e=>{e.preventDefault();run('',{mode:$('mode').value,durationMinutes:$('duration').valueAsNumber,attemptLimit:$('limit').valueAsNumber})};
+$('exportApproved').onclick=async()=>{try{const report=await request('report');if(!report.records.length){status('No faculty-approved records to export.');return}const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='cnte-vsl-approved-examination.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Approved report prepared.')}catch(e){status(e.message)}};
 $('refresh').onclick=()=>run();$('start').onclick=()=>run('start',{});$('submit').onclick=()=>{if(confirm('Submit and lock this practical?'))run('submit',{})};$('showGuide').onchange=()=>{if(model)studentView()};
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{let actionId=b.dataset.act;if(actionId==='calibrate')actionId+=':'+$('reference').valueAsNumber;if(actionId==='weigh')actionId+=':'+$('reagent').value+':'+$('mass').valueAsNumber;if(actionId==='meniscus')actionId+=':'+$('volume').valueAsNumber+':'+$('eyeLevel').checked;run('action',{actionId})};
 if(valid){run();if(identity.role==='student'){setInterval(timer,250);setInterval(()=>run('',undefined,true),2000)}}else status('Join or create a quantitative chemistry classroom first.');

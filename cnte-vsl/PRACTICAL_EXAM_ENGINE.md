@@ -71,3 +71,36 @@ release gates. Classroom expiry or server restart makes pilot records unavailabl
 
 Run npm run test:exam-integration (approximately one minute for actual expiry)
 and npm run test:browser (both classroom and examination acceptance).
+
+## Phase 1.9C — Persistent pilot records and recovery
+
+Set VSL_EXAM_STORE to an absolute JSON file path in an existing, restricted
+folder outside the served project, preferably on a durable mounted volume.
+If not configured, the service retains the original temporary mode. Do not
+share the file or use it with multiple server processes. Use operating-system
+access controls, encrypted storage and tested backups for institutional data.
+
+The single-writer store atomically replaces a flushed snapshot after successful
+mutations; it includes configuration, accommodations, participant roster,
+model state, original deadlines, reviews and audit history. Classroom bearer
+credentials are represented by SHA-256 digests, not raw tokens. Storage failure
+blocks further exam operations until the service is restarted and storage is
+resolved; the last successful checkpoint remains authoritative.
+
+The exam endpoint can recover after a server restart independently of the
+ordinary collaborative classroom. Existing browser session credentials can
+continue an active attempt and access approved records. New live classroom
+joins are not restored. Deadlines do not restart, and a recovered overdue
+attempt is submitted by the server clock. Approved records remain available
+through the examination endpoint after classroom expiry while the stored
+credential and archive are retained. The lecturer and student can export only
+faculty-approved results, with student reports scoped to their own records.
+
+This is a development pilot, not an official transcript system. The data file
+is not a multi-writer database, and institutional SSO, retention/erasure policy,
+backup/restore drills, production-grade access control and signed transcript
+integration remain required. Keep real institutional records out of this pilot.
+
+Run npm run test:exam-recovery to exercise two actual server restarts with an
+isolated synthetic store. The other integration and browser tests explicitly
+use in-memory mode to avoid touching a configured persistent store.

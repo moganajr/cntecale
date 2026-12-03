@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {setTimeout as sleep} from 'node:timers/promises';
 const port=23000+Math.floor(Math.random()*5000),base='http://127.0.0.1:'+port;
-const server=spawn(process.execPath,['live-server/server.js'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,HOST:'127.0.0.1',PORT:String(port),LIVE_PREVIEW_KEY:''},stdio:'ignore'});
+const server=spawn(process.execPath,['live-server/server.js'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,HOST:'127.0.0.1',PORT:String(port),LIVE_PREVIEW_KEY:'',VSL_EXAM_STORE:''},stdio:'ignore'});
 async function api(path,body,identity){
  const headers={'Content-Type':'application/json'};if(identity)headers.Authorization='Bearer '+identity.token;
  const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body)});

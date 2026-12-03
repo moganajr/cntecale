@@ -50,3 +50,13 @@ assert.equal(engine.submit(chosen.id).status,'submitted');
 assert.throws(()=>engine.register({id:'bad',lab:'water',mode:'guided',assignments:[{id:'unsupported',prompt:'Unknown assignment'}]}),/Unknown water assignment/);
 assert.throws(()=>engine.register({...chemistry,id:'rubric',mode:'guided',rubric:[{id:'accuracy',label:'Accuracy',weight:50}]}),/totaling 100/);
 console.log('Practical examination lifecycle passed: three modes, two adapters, assignment selection, timing, accommodation, isolation, assessment, locking, attempt limits, weighted review and audit.');
+
+engine.register({...chemistry,id:'restart-deadline',mode:'examination',durationMinutes:1,attemptLimit:1});
+const pending=engine.start('restart-deadline','recovering learner');
+engine.perform(pending.id,{id:'ppe'});
+const snapshot=engine.snapshot();time=pending.deadlineAt+1000;
+const recoveredEngine=createPracticalExamEngine({adapters:SPATIAL_EXAM_ADAPTERS,clock:()=>time,restored:snapshot});
+assert.ok(recoveredEngine.tick().includes(pending.id));
+const restoredAttempt=recoveredEngine.inspect(pending.id);assert.equal(restoredAttempt.submittedAt,pending.deadlineAt);assert.equal(restoredAttempt.state.ppe,true);
+assert.equal(restoredAttempt.submissionReason,'expired');assert.ok(recoveredEngine.revision()>snapshot.revision);
+console.log('Restored examination deadline and downtime expiry passed.');
