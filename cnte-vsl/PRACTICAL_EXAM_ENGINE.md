@@ -447,3 +447,25 @@ approval and restored deadline flow cutoff. Browser tests exercise the
 mobile examination controls, reload, server-timed dispensing and
 restricted observations, using the companion model tests for exhaustive
 setup coverage. Persistent recovery includes the introductory adapter.
+
+### Physics practical examination (Phase 2F.3)
+
+The physics classroom now supports the existing ideal circuit comparison
+as a fixed, server-controlled examination. The existing virtual model,
+interlocks and competency rubric are reused without changes. The student
+projection includes observable circuit and measurement state and the
+learner's saved interpretation, but excludes internal action history.
+Formal examination mode suppresses instructor guidance and corrective
+progress while retaining observed simulation results.
+
+Interpretation text is bounded to 2000 characters and explicitly saved
+to the active server attempt. The immersive client warns about unsaved
+drafts and prevents manual submission until the draft matches the
+acknowledged server state. Reload restores saved interpretation and the
+original deadline; the approved report includes the interpretation.
+No real-world circuit operation is involved.
+
+Tests cover the existing virtual model, interlocks, scoring, bounded
+interpretation, locked submissions, mobile browser observations, explicit
+server acknowledgment, reload and faculty approval. Persistent recovery
+includes the physics adapter and saved interpretation.

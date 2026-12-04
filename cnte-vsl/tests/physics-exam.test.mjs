@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {createPracticalExamEngine,DEFAULT_RUBRIC} from '../live-server/practicalExamEngine.js';
+import {SPATIAL_EXAM_ADAPTERS,PHYSICS_ASSIGNMENTS,physicsStudentState} from '../live-server/spatialExamAdapters.js';
+import {ITEMS} from '../src/physicsRoomState.js';
+let time=100000,seq=0;
+const engine=createPracticalExamEngine({adapters:SPATIAL_EXAM_ADAPTERS,clock:()=>time,choose:()=>0,id:()=>String(++seq)});
+engine.register({id:'physics',lab:'physics',mode:'examination',durationMinutes:5,attemptLimit:1,assignments:PHYSICS_ASSIGNMENTS,rubric:DEFAULT_RUBRIC});
+const a=engine.start('physics','learner'),action=(id,text)=>{const r=engine.perform(a.id,{id,text});assert.equal(r.feedback,null);return r.attempt.state};
+action('safety');for(const id of ITEMS){action(id);action('bench')}
+assert.equal(action('power').powered,false);
+const series=[['supply:a','switch:a'],['switch:b','ammeter:a'],['ammeter:b','r1:a'],['r1:a','voltmeter:a'],['r1:b','r2:a'],['r2:b','supply:b'],['supply:b','voltmeter:b']];
+const parallel=[['supply:a','switch:a'],['switch:b','ammeter:a'],['ammeter:b','r1:a'],['r1:a','r2:a'],['r2:a','voltmeter:a'],['r1:b','r2:b'],['r2:b','supply:b'],['supply:b','voltmeter:b']];
+const wire=links=>{for(const [a,b] of links)action('lead:'+a+'|'+b)};
+wire(series);action('power');action('notebook');action('power');action('topology');wire(parallel);action('power');action('notebook');action('power');
+const note='The observed current differs between the two ideal circuit configurations.';
+assert.throws(()=>action('notes','x'.repeat(2001)),/2000/);
+action('notes',note);
+const projected=physicsStudentState(engine.inspect(a.id).state);assert.equal(projected.notes,note);assert.equal(projected.events,undefined);assert.equal(projected.records.length,2);
+const result=engine.submit(a.id);assert.equal(result.assessment.score,100);assert.equal(result.assessment.passed,true);
+assert.equal(engine.review(a.id,{facultyId:'faculty',decision:'approved'}).assessment.score,100);
+assert.throws(()=>action('notes','Late note'),/locked/);
+console.log('Physics examination passed: existing ideal model, virtual interlocks, independent notes, bounded text, restricted projection, 100/100 and locked review.');

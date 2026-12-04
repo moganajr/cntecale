@@ -1,4 +1,5 @@
 import {newRoom,roomAssessment,advanceLiquid} from '../src/roomState.js';
+import {newPhysicsRoom,physicsRoomReport} from '../src/physicsRoomState.js';
 import {newTitrationRoom,titrationReport,advanceTitration} from '../src/titrationRoomState.js';
 import {newQuantitativeRoom,quantitativeAction,quantitativeAssessment} from '../src/generalChemistryClassroom.js';
 import {applySpatialAction,stopSpatialFlow} from '../src/spatialClassroomCore.js';
@@ -25,7 +26,10 @@ function advanceIntroTitration(s,at){
  s.flowAt=at;let more=true;for(let left=elapsed;left>1e-8&&more;left-=.1)more=advanceTitration(s,Math.min(.1,left));
  if(!more)stopSpatialFlow(s);return true;
 }
+export const PHYSICS_ASSIGNMENTS=Object.freeze([Object.freeze({id:'physics-circuits',prompt:'Complete the assigned virtual circuit comparison and record your observations and interpretation.'})]);
+export function physicsStudentState(s){const {ppe,held,items,topology,volts,powered,selected,wires,records,notes}=s;return {ppe,held,items,topology,volts,powered,selected,wires,records,notes,spatialPose:s.spatialPose??null};}
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ physics:Object.freeze({validate:a=>{if(a.id!=='physics-circuits')throw Error('Unknown physics assignment')},create:()=>newPhysicsRoom(),action:(s,a,at)=>applySpatialAction('physics',s,a,at),assess:physicsRoomReport}),
  chemistry:Object.freeze({validate:a=>{if(a.id!=='intro-titration')throw Error('Unknown introductory titration assignment')},create:()=>newTitrationRoom(),action:(s,a,at)=>applySpatialAction('chemistry',s,a,at),advance:advanceIntroTitration,assess:titrationReport,finish:state=>stopSpatialFlow(state)}),
  'quantitative-chemistry':Object.freeze({
   validate:assignment=>{if(assignment.id!=='nacl-standard')throw Error('Unknown quantitative chemistry assignment')},

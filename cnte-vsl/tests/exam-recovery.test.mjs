@@ -48,11 +48,16 @@ try{
  const introLearner=await api(introRoom+'/join',{name:'Intro recovery learner',mode:'spatial'});
  await api(introExam,{activity:'chemistry',mode:'examination',durationMinutes:15,attemptLimit:1},introTeacher);
  const introAttempt=await api(introExam+'/start',{},introLearner);await api(introExam+'/action',{actionId:'safety'},introLearner);
+ const physicsTeacher=await api('/api/rooms',{name:'Physics recovery lecturer',mode:'spatial',spatialLab:'physics'}),physicsRoom='/api/rooms/'+physicsTeacher.room,physicsExam=physicsRoom+'/exam';
+ const physicsLearner=await api(physicsRoom+'/join',{name:'Physics recovery learner',mode:'spatial'});
+ await api(physicsExam,{activity:'physics',mode:'examination',durationMinutes:15,attemptLimit:1},physicsTeacher);
+ const physicsAttempt=await api(physicsExam+'/start',{},physicsLearner);await api(physicsExam+'/action',{actionId:'safety'},physicsLearner);await api(physicsExam+'/action',{actionId:'notes',text:'Virtual interpretation saved before restart.'},physicsLearner);
  await api(exam+'/action',{actionId:'ppe'},student);
  await api(exam+'/action',{actionId:'calibrate:50'},student);
  const saved=await readFile(store,'utf8');
  for(const identity of [lecturer,student,peer])assert.equal(saved.includes(identity.token),false);
  await stop();await start();
+ const recoveredPhysics=await api(physicsExam,undefined,physicsLearner);assert.equal(recoveredPhysics.laboratory,'physics');assert.equal(recoveredPhysics.attempt.id,physicsAttempt.attempt.id);assert.equal(recoveredPhysics.attempt.deadlineAt,physicsAttempt.attempt.deadlineAt);assert.equal(recoveredPhysics.attempt.state.ppe,true);assert.equal(recoveredPhysics.attempt.state.notes,'Virtual interpretation saved before restart.');
  const recoveredIntro=await api(introExam,undefined,introLearner);assert.equal(recoveredIntro.laboratory,'chemistry');assert.equal(recoveredIntro.attempt.id,introAttempt.attempt.id);assert.equal(recoveredIntro.attempt.deadlineAt,introAttempt.attempt.deadlineAt);assert.equal(recoveredIntro.attempt.state.ppe,true);
  const recoveredWater=await api(waterExam,undefined,waterLearner);assert.equal(recoveredWater.laboratory,'water');assert.equal(recoveredWater.attempt.id,waterAttempt.attempt.id);assert.equal(recoveredWater.attempt.deadlineAt,waterAttempt.attempt.deadlineAt);assert.equal(recoveredWater.attempt.state.held,'beaker');assert.ok(recoveredWater.attempt.state.beakerMl>=0&&recoveredWater.attempt.state.beakerMl<=100);
  await api(waterExam+'/action',{actionId:'stop'},waterLearner);

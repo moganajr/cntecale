@@ -1,5 +1,5 @@
 // Immersive examination transport. The server remains the authority for every action.
-export function attachImmersiveExam({onState,onView,onMessage,laboratory='quantitative-chemistry',classroomLab='quantitative-chemistry',hostId='scene',pollMs=2000}){
+export function attachImmersiveExam({onState,onView,onMessage,laboratory='quantitative-chemistry',classroomLab='quantitative-chemistry',hostId='scene',pollMs=2000,beforeSubmit=()=>true}){
  const $=id=>document.getElementById(id),panel=document.createElement('section');
  panel.className='exam-panel';panel.setAttribute('aria-label','Examination controls');
  const heading=document.createElement('h2');heading.textContent='Immersive practical';
@@ -7,7 +7,7 @@ export function attachImmersiveExam({onState,onView,onMessage,laboratory='quanti
  const timer=document.createElement('p');timer.id='immersiveExamTimer';timer.setAttribute('role','timer');
  const guidance=document.createElement('label'),toggle=document.createElement('input');toggle.type='checkbox';toggle.style.width='auto';guidance.append(toggle,' Show optional guidance');guidance.hidden=true;
  const button=(label,handler)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=handler;return b};
- const start=button('Start practical',()=>request('start',{})),submit=button('Submit and lock',()=>{if(confirm('Submit and lock this practical?'))request('submit',{})});
+ const start=button('Start practical',()=>request('start',{})),submit=button('Submit and lock',()=>{if(beforeSubmit()&&confirm('Submit and lock this practical?'))request('submit',{})});
  start.disabled=submit.disabled=true;
  const link=document.createElement('a');link.href='practical-exam.html';link.textContent='Examination dashboard and approved reports';
  panel.append(heading,status,timer,guidance,start,submit,link);$(hostId).before(panel);
@@ -50,5 +50,5 @@ export function attachImmersiveExam({onState,onView,onMessage,laboratory='quanti
  toggle.onchange=refresh;
  if(valid){const polling=setInterval(()=>request(),pollMs),countdown=setInterval(refresh,250);window.addEventListener('pagehide',()=>{closed=true;clearInterval(polling);clearInterval(countdown)},{once:true});queueMicrotask(()=>request())}
  else{status.textContent='Join the matching practical classroom as a student before opening this room.';queueMicrotask(refresh)}
- return {canAct,allowsGuidance,readOnly:()=>false,isPersonal:()=>false,send:actionId=>{if(!canAct()){onMessage('Practical is not active or is awaiting server confirmation.');return false}request('action',{actionId});return true}};
+ return {canAct,allowsGuidance,readOnly:()=>false,isPersonal:()=>false,send:(actionId,text)=>{if(!canAct()){onMessage('Practical is not active or is awaiting server confirmation.');return false}request('action',{actionId,...(actionId==='notes'?{text}:{})});return true}};
 }
