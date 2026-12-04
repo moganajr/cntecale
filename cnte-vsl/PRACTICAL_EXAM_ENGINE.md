@@ -491,3 +491,26 @@ deadline and saved interpretation. Faculty approved reports retain the
 reviewed evidence. Automated tests cover incomplete observation capture,
 restricted verdicts, complete synthetic-model assessment, mobile diagram
 rendering, reload, faculty approval and persistent recovery.
+
+### Mechanical workshop examination (Phase 2F.5)
+
+The existing dimensionless, unpowered mechanical trainer now supports
+three server-selected examination assignments: standard assembly,
+precision assembly and synthetic fault diagnosis. The selected challenge
+is fixed for the attempt; learners cannot switch practice modes. Existing
+virtual component, observation, interlock and competency models are reused.
+
+The formal-room presentation suppresses the preliminary score,
+competency checklist, corrective assistance and explicit diagnosis hints.
+Observable virtual measurements and the existing controls remain
+available. The server returns a neutral state-unavailable message for
+disallowed formal model actions rather than corrective instructions.
+Saved notes are bounded, and manual submission is blocked while a draft
+is unsynchronized. The approved report includes the interpretation.
+
+Deterministic tests verify all three assignments, fixed mode, restricted
+feedback, complete scores, review and locking. Browser acceptance
+exercises a server-selected assignment, mobile controls, observations,
+notes, reload and faculty approval; persistent recovery retains the
+assigned challenge, original deadline and interpretation. This is
+simulation only, not real machinery servicing or safety certification.

@@ -56,11 +56,16 @@ try{
  const plantLearner=await api(plantRoom+'/join',{name:'Plant recovery learner',mode:'spatial'});
  await api(plantExam,{activity:'plant',mode:'examination',durationMinutes:15,attemptLimit:1},plantTeacher);
  const plantAttempt=await api(plantExam+'/start',{},plantLearner);await api(plantExam+'/action',{actionId:'safety'},plantLearner);await api(plantExam+'/action',{actionId:'notes',text:'Synthetic diagram interpretation saved before restart.'},plantLearner);
+ const gearTeacher=await api('/api/rooms',{name:'Mechanical recovery lecturer',mode:'spatial',spatialLab:'engineering'}),gearRoom='/api/rooms/'+gearTeacher.room,gearExam=gearRoom+'/exam';
+ const gearLearner=await api(gearRoom+'/join',{name:'Mechanical recovery learner',mode:'spatial'});
+ await api(gearExam,{activity:'engineering',mode:'examination',durationMinutes:15,attemptLimit:1},gearTeacher);
+ const gearAttempt=await api(gearExam+'/start',{},gearLearner);await api(gearExam+'/action',{actionId:'safety'},gearLearner);await api(gearExam+'/action',{actionId:'notes',text:'Virtual gear interpretation saved before restart.'},gearLearner);
  await api(exam+'/action',{actionId:'ppe'},student);
  await api(exam+'/action',{actionId:'calibrate:50'},student);
  const saved=await readFile(store,'utf8');
  for(const identity of [lecturer,student,peer])assert.equal(saved.includes(identity.token),false);
  await stop();await start();
+ const recoveredGear=await api(gearExam,undefined,gearLearner);assert.equal(recoveredGear.laboratory,'engineering');assert.equal(recoveredGear.attempt.id,gearAttempt.attempt.id);assert.equal(recoveredGear.attempt.deadlineAt,gearAttempt.attempt.deadlineAt);assert.equal(recoveredGear.attempt.assignment.id,gearAttempt.attempt.assignment.id);assert.equal(recoveredGear.attempt.state.safe,true);assert.equal(recoveredGear.attempt.state.notes,'Virtual gear interpretation saved before restart.');
  const recoveredPlant=await api(plantExam,undefined,plantLearner);assert.equal(recoveredPlant.laboratory,'plant');assert.equal(recoveredPlant.attempt.id,plantAttempt.attempt.id);assert.equal(recoveredPlant.attempt.deadlineAt,plantAttempt.attempt.deadlineAt);assert.equal(recoveredPlant.attempt.state.ppe,true);assert.equal(recoveredPlant.attempt.state.notes,'Synthetic diagram interpretation saved before restart.');
  const recoveredPhysics=await api(physicsExam,undefined,physicsLearner);assert.equal(recoveredPhysics.laboratory,'physics');assert.equal(recoveredPhysics.attempt.id,physicsAttempt.attempt.id);assert.equal(recoveredPhysics.attempt.deadlineAt,physicsAttempt.attempt.deadlineAt);assert.equal(recoveredPhysics.attempt.state.ppe,true);assert.equal(recoveredPhysics.attempt.state.notes,'Virtual interpretation saved before restart.');
  const recoveredIntro=await api(introExam,undefined,introLearner);assert.equal(recoveredIntro.laboratory,'chemistry');assert.equal(recoveredIntro.attempt.id,introAttempt.attempt.id);assert.equal(recoveredIntro.attempt.deadlineAt,introAttempt.attempt.deadlineAt);assert.equal(recoveredIntro.attempt.state.ppe,true);

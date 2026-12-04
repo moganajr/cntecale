@@ -1,6 +1,7 @@
 import {newRoom,roomAssessment,advanceLiquid} from '../src/roomState.js';
 import {newPhysicsRoom,physicsRoomReport} from '../src/physicsRoomState.js';
 import {newPlantRoom,plantRoomReport} from '../src/plantRoomState.js';
+import {newGearRoom,gearRoomAction,gearRoomReport} from '../src/gearRoomState.js';
 import {newTitrationRoom,titrationReport,advanceTitration} from '../src/titrationRoomState.js';
 import {newQuantitativeRoom,quantitativeAction,quantitativeAssessment} from '../src/generalChemistryClassroom.js';
 import {applySpatialAction,stopSpatialFlow} from '../src/spatialClassroomCore.js';
@@ -31,7 +32,14 @@ export const PHYSICS_ASSIGNMENTS=Object.freeze([Object.freeze({id:'physics-circu
 export function physicsStudentState(s){const {ppe,held,items,topology,volts,powered,selected,wires,records,notes}=s;return {ppe,held,items,topology,volts,powered,selected,wires,records,notes,spatialPose:s.spatialPose??null};}
 export const PLANT_ASSIGNMENTS=Object.freeze([Object.freeze({id:'prepared-plant-observations',prompt:'Compare the assigned prepared synthetic plant diagrams and record your observations and interpretation.'})]);
 export function plantStudentState(s,reviewed=false){const {ppe,scope,held,slides,slide,lightOn,objective,focus,stageX,stageY,stageCentered,features,notes}=s;return {ppe,scope,held,slides,slide,lightOn,objective,focus,stageX,stageY,stageCentered,features,notes,spatialPose:s.spatialPose??null,records:s.records.map(r=>reviewed?{...r}:{specimenId:r.specimenId,magnification:r.magnification,features:[...r.features]})};}
+export const GEAR_ASSIGNMENTS=Object.freeze([
+ Object.freeze({id:'gear-assembly',prompt:'Complete the virtual hand-crank assembly and measurement task.'}),
+ Object.freeze({id:'gear-precision',prompt:'Complete the virtual precision assembly and measurement task.'}),
+ Object.freeze({id:'gear-fault',prompt:'Complete the virtual fault challenge and compare observations.'})
+]);
+export function gearStudentState(s){const {items,held,safe,running,inputSteps,outputSteps,faultMode,precisionMode,alignment,fitAttempts,inspected,diagnosed,records,notes,spatialPose}=s;return {items,held,safe,running,inputSteps,outputSteps,faultMode,precisionMode,alignment,fitAttempts,inspected,diagnosed,records,notes,spatialPose};}
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ engineering:Object.freeze({validate:a=>{if(!GEAR_ASSIGNMENTS.some(x=>x.id===a.id))throw Error('Unknown mechanical assignment')},create:a=>{const s=newGearRoom();if(a.id==='gear-precision')gearRoomAction(s,'precision');if(a.id==='gear-fault')gearRoomAction(s,'fault');return s;},action:(s,a,at,mode)=>{if(['fault','precision'].includes(a.id))throw Error('The assigned virtual challenge is fixed');try{return applySpatialAction('engineering',s,a,at,mode)}catch(e){if(mode==='examination'&&a.id!=='notes')throw Error('Virtual action unavailable in the current state');throw e;}},assess:gearRoomReport}),
  plant:Object.freeze({validate:a=>{if(a.id!=='prepared-plant-observations')throw Error('Unknown plant assignment')},create:()=>newPlantRoom(),action:(s,a,at,mode)=>applySpatialAction('plant',s,a,at,mode),assess:plantRoomReport}),
  physics:Object.freeze({validate:a=>{if(a.id!=='physics-circuits')throw Error('Unknown physics assignment')},create:()=>newPhysicsRoom(),action:(s,a,at)=>applySpatialAction('physics',s,a,at),assess:physicsRoomReport}),
  chemistry:Object.freeze({validate:a=>{if(a.id!=='intro-titration')throw Error('Unknown introductory titration assignment')},create:()=>newTitrationRoom(),action:(s,a,at)=>applySpatialAction('chemistry',s,a,at),advance:advanceIntroTitration,assess:titrationReport,finish:state=>stopSpatialFlow(state)}),
