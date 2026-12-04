@@ -31,7 +31,7 @@ try{
  await until(()=>evaluate("location.search==='?exam=1'&&!!document.querySelector('#scene canvas')&&document.body.innerText.includes('Ready to start')"),'immersive WebGL');
  await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Start practical').click()");
  await until(()=>evaluate("document.querySelector('#immersiveExamTimer').textContent.includes('Remaining:')&&!document.querySelector('[data-action=ppe]').disabled"),'active attempt');
- assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&!document.querySelector('#profCepres ul').textContent"),true);assert.equal(await evaluate("document.querySelector('#restart').hidden&&document.querySelector('#download').hidden&&document.querySelector('aside details').hidden"),true);
+ assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&!document.querySelector('#profCepres ul').textContent"),true);assert.equal(await evaluate("document.querySelector('.prof-learning').hidden&&!document.querySelector('.prof-learning h4').textContent&&!document.querySelector('.prof-knowledge-choices').children.length"),true);assert.equal(await evaluate("document.querySelector('#restart').hidden&&document.querySelector('#download').hidden&&document.querySelector('aside details').hidden"),true);
  async function point(x,y,z){
   return evaluate(`(async()=>{const T=await import('./node_modules/three/build/three.module.js');const c=document.querySelector('#scene canvas');c.scrollIntoView({block:'center'});const r=c.getBoundingClientRect(),camera=new T.PerspectiveCamera(40,r.width/r.height,.1,100);camera.position.set(5,4.5,8);camera.lookAt(0,.8,0);camera.updateMatrixWorld();const v=new T.Vector3(${x},${y},${z}).project(camera);return {x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}})()`)
  }
@@ -107,7 +107,7 @@ try{
    await until(async()=> (await api(path+'/exam',undefined,identity)).attempt.state.calibrated,'storage apparatus collection');
   }
   else{
-   assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&!document.querySelector('#profCepres ul').textContent"),true);
+   assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&!document.querySelector('#profCepres ul').textContent"),true);assert.equal(await evaluate("document.querySelector('.prof-learning').hidden&&!document.querySelector('.prof-learning h4').textContent&&!document.querySelector('.prof-knowledge-choices').children.length"),true);
    await evaluate("document.querySelector('.exam-panel input[type=checkbox]').click()");
    await until(()=>evaluate("document.querySelector('#guide').textContent.length>0&&!document.querySelector('#profCepres').hidden"),'optional guidance');
   }

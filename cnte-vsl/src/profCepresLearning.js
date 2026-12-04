@@ -1,0 +1,86 @@
+/** Concept-only formative teaching. No assessment submissions or network calls. */
+const questions={
+ 'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ density:{prompt:'Which two measured quantities define density?',options:['Mass and volume','Time and colour','Temperature and time'],correct:0,hint:'Density compares the mass of a sample with the space it occupies.'},
+ dilution:{prompt:'In the ideal dilution model, what is conserved?',options:['The original volume','The original concentration','The amount of dissolved material'],correct:2,hint:'The volume and concentration can change while the dissolved material remains.'},
+ 'advanced-titration':{prompt:'Why compare repeated virtual observations?',options:['To change the assignment','To evaluate repeatability','To avoid recording evidence'],correct:1,hint:'Repeatability describes the agreement among observations.'},
+ thermal:{prompt:'Which observation is related to energy transfer in the ideal water model?',options:['The container colour','The notebook title','Temperature change'],correct:2,hint:'Consider how the sample temperature responds to transferred energy.'},
+ water:{prompt:'What does a graduated scale represent?',options:['Defined measurement intervals','The age of the apparatus','The colour of a sample'],correct:0,hint:'Each graduation corresponds to a measurement interval.'},
+ 'introductory-titration':{prompt:'Which statement describes reliable interpretation?',options:['A visual change replaces all records','A visual observation and recorded evidence serve different purposes','The vessel colour establishes the result'],correct:1,hint:'An observation is useful when distinguished from quantitative evidence.'},
+ physics:{prompt:'What does an ideal circuit model help compare?',options:['The age of equipment','The room layout','Relationships among electrical quantities'],correct:2,hint:'Think about voltage, current and resistance as modeled quantities.'},
+ plant:{prompt:'What should a plant-slide observation distinguish?',options:['Visible features from interpretation','The names of classroom seats','The colour of a notebook'],correct:0,hint:'Describe what is visible before drawing conclusions.'},
+ engineering:{prompt:'What do virtual mechanical models help us relate?',options:['The learner name and date','Motion, geometry and measured changes','The lab wall colour'],correct:1,hint:'Mechanical relationships can be interpreted through recorded motion observations.'},
+ irrigation:{prompt:'What two quantities describe a flow measurement?',options:['Colour and shape','Mass and colour','Volume and time'],correct:2,hint:'Flow relates the volume observed to a duration.'},
+ 'training-engineering':{prompt:'What makes a dimensional observation interpretable?',options:['Consistent units and a reference scale','A larger notebook','A different room colour'],correct:0,hint:'A dimension is a comparison with a reference scale.'},
+ 'training-medical':{prompt:'What is the purpose of the inert equipment orientation?',options:['To operate a clinical device','To identify visible exterior features','To provide patient care'],correct:1,hint:'Orientation here concerns exterior recognition, not clinical operation.'},
+ 'training-tvet':{prompt:'Which properties describe a component in the virtual fixture?',options:['Colour and room name','Time and learner name','Position and orientation'],correct:2,hint:'Where an object is and how it is oriented are independent spatial properties.'}
+};
+export function learningQuestion(laboratory,allowed=true){
+ if(!allowed||!Object.hasOwn(questions,laboratory))return null;
+ const q=questions[laboratory];return {...q,options:[...q.options]};
+}
+export function checkKnowledge(laboratory,choice,allowed=true){
+ const q=learningQuestion(laboratory,allowed);
+ if(!q||!Number.isInteger(choice)||choice<0||choice>=q.options.length)return null;
+ return choice===q.correct?{correct:true,feedback:'Correct. You have demonstrated this concept in the practice check.'}:{correct:false,feedback:'Not yet. '+q.hint+' Review the concept and try again.'};
+}
+export function createLocalNarrator(engine=globalThis.speechSynthesis,make=typeof globalThis.SpeechSynthesisUtterance==='function'?text=>new globalThis.SpeechSynthesisUtterance(text):null){
+ let active=null;
+ function stop(){if(active){active=null;try{engine.cancel()}catch{}}}
+ function speak(text,onError=()=>{}){
+  stop();if(!engine||!make||typeof text!=='string'||!text.trim())return false;
+  try{
+   const voice=engine.getVoices().find(v=>v.localService===true&&/^en(?:-|$)/i.test(v.lang));
+   if(!voice)return false;
+   const utterance=make(text);utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
+   utterance.onend=()=>{if(active===utterance)active=null};
+   utterance.onerror=()=>{if(active===utterance){active=null;onError()}};
+   active=utterance;engine.speak(utterance);return true;
+  }catch{active=null;return false}
+ }
+ return {speak,stop};
+}
+export function attachInstructorLearning({laboratory,isAllowed,host}){
+ const narrator=createLocalNarrator(),details=document.createElement('details');details.className='prof-learning';details.hidden=true;
+ const summary=document.createElement('summary');summary.textContent='Sequenced lesson and knowledge check';
+ const stepLabel=document.createElement('h4'),content=document.createElement('p'),choices=document.createElement('div'),feedback=document.createElement('p'),voiceStatus=document.createElement('p');
+ choices.className='prof-knowledge-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label','Knowledge check choices');feedback.className='prof-knowledge-feedback';feedback.setAttribute('role','status');voiceStatus.className='prof-voice-status';voiceStatus.setAttribute('role','status');
+ const controls=document.createElement('div');controls.className='prof-learning-controls';
+ const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b};
+ let lesson=null,step=0,answered=false,result=null;
+ const permitted=()=>!!lesson&&isAllowed()&&!details.hidden;
+ const back=button('Previous lesson step',()=>{if(permitted()&&step>0){step--;paint()}});
+ const next=button('Next lesson step',()=>{if(permitted()&&step<2){step++;paint()}});
+ const review=button('Review concept',()=>{if(permitted()){step=1;paint()}});
+ const narrate=button('Read this lesson aloud',()=>{if(!permitted())return;voiceStatus.textContent=narrator.speak(stepLabel.textContent+'. '+content.textContent+(step===2?' '+learningQuestion(laboratory).options.join('. '):''),()=>{if(permitted())voiceStatus.textContent='Narration unavailable. The lesson text remains available.'})?'Reading with a local voice.':'No local English voice available. The lesson text remains available.'});
+ const stop=button('Stop narration',()=>{if(!permitted())return;narrator.stop();voiceStatus.textContent='Narration stopped.'});
+ controls.append(back,next,narrate,stop);
+ details.append(summary,stepLabel,content,controls,choices,feedback,review,voiceStatus);host.append(details);
+ function paint(){
+  narrator.stop();voiceStatus.textContent='';choices.replaceChildren();feedback.textContent='';
+  const q=learningQuestion(laboratory,permitted());
+  if(!q){stepLabel.textContent=content.textContent='';review.hidden=true;back.disabled=next.disabled=narrate.disabled=stop.disabled=true;return;}
+  const titles=['Learning objective','Concept explanation','Knowledge check'];
+  stepLabel.textContent='Step '+(step+1)+' of 3: '+titles[step];
+  content.textContent=[lesson.objective,lesson.principle,q.prompt][step];
+  back.disabled=step===0;next.disabled=step===2;narrate.disabled=stop.disabled=false;review.hidden=step!==2||!result||result.correct;
+  if(step===2){
+   if(result)feedback.textContent=result.feedback;
+   for(const [i,option] of q.options.entries()){
+    const choice=button(option,()=>{if(!permitted()||answered)return;result=checkKnowledge(laboratory,i);answered=result.correct;feedback.textContent=result.feedback;review.hidden=result.correct;if(answered)for(const b of choices.querySelectorAll('button'))b.disabled=true});
+    choice.disabled=answered;choices.append(choice);
+   }
+  }
+ }
+ details.addEventListener('toggle',()=>{if(!details.open){narrator.stop();voiceStatus.textContent=''}});
+ window.addEventListener('pagehide',()=>narrator.stop());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){narrator.stop();voiceStatus.textContent=''}});
+ function update(nextLesson){
+  if(!nextLesson||!isAllowed()){
+   lesson=null;step=0;answered=false;result=null;details.hidden=true;details.open=false;paint();return;
+  }
+  const initializing=!lesson;lesson=nextLesson;details.hidden=false;
+  if(initializing)paint();
+ }
+ return {update};
+}

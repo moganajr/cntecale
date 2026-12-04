@@ -38,7 +38,7 @@ try{
  await until(()=>evaluate("location.pathname.endsWith('thermal-room.html')&&!!document.querySelector('#scene canvas')&&document.body.innerText.includes('Ready to start')"),'thermal WebGL');
  await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Start practical').click()");
  await until(()=>evaluate("document.querySelector('#immersiveExamTimer').textContent.includes('Remaining:')&&!document.querySelector('[data-act=ppe]').disabled"),'active exam');
- assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&!document.querySelector('#profCepres ul').textContent"),true);
+ assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&!document.querySelector('#profCepres ul').textContent"),true);assert.equal(await evaluate("document.querySelector('.prof-learning').hidden&&!document.querySelector('.prof-learning h4').textContent&&!document.querySelector('.prof-knowledge-choices').children.length"),true);
  const point=async(x,y,z)=>evaluate(`(async()=>{const T=await import('./node_modules/three/build/three.module.js');const c=document.querySelector('#scene canvas');c.scrollIntoView({block:'center'});const r=c.getBoundingClientRect(),cam=new T.PerspectiveCamera(40,r.width/r.height,.1,100);cam.position.set(5,4.5,8);cam.lookAt(0,.8,0);cam.updateMatrixWorld();const v=new T.Vector3(${x},${y},${z}).project(cam);return {x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}})()`);
  async function mouse(type,p,buttons=0){await page.call('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'?'none':'left',buttons,clickCount:type==='mouseMoved'?0:1});await sleep(35)}
  const ppe=await point(-2.85,.47,1.05);await mouse('mouseMoved',ppe);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('PPE station')"),'PPE hover');await mouse('mousePressed',ppe,1);await mouse('mouseReleased',ppe);
@@ -81,7 +81,7 @@ try{
   await until(()=>evaluate("location.pathname.endsWith("+JSON.stringify(file)+")&&document.readyState==='complete'"),file+' mobile load');
   if(file!=='practical-exam.html')await until(()=>evaluate("(()=>{const c=document.querySelector('#scene canvas');return c?.dataset.renderQuality==='balanced'&&c.width>0&&c.width<=c.clientWidth+1&&c.height<=c.clientHeight+1})()"),file+' balanced drawing buffer');
   if(file!=='practical-exam.html'){
-   await until(()=>evaluate("!document.querySelector('#profCepres').hidden&&document.querySelector('#profCepres h3').textContent.length>0"),file+' guided instructor');
+   await until(()=>evaluate("!document.querySelector('#profCepres').hidden&&document.querySelector('#profCepres h3').textContent.length>0"),file+' guided instructor');assert.ok(await evaluate("document.querySelector('.prof-learning h4').textContent.startsWith('Step 1')"));
    const before=await evaluate("document.querySelector('#notebook').textContent");
    await evaluate("document.querySelector('#profCepres button').click()");
    await until(()=>evaluate("document.querySelector('[data-camera-view=eye-level]').getAttribute('aria-pressed')==='true'"),file+' instructor visual demonstration');
@@ -95,6 +95,28 @@ try{
    if(file==='thermal-room.html'){
     await evaluate("document.querySelector('[data-act=ppe]').click()");
     await until(()=>evaluate("document.querySelector('#profCepres').textContent.includes('1 of 8 competency indicators')"),'instructor competency progress');
+    const evidence=await evaluate("document.querySelector('#notebook').textContent");
+    const lessonButton=label=>evaluate("[...document.querySelectorAll('.prof-learning button')].find(b=>b.textContent==="+JSON.stringify(label)+").click()");
+    await evaluate("document.querySelector('.prof-learning summary').click()");
+    await until(()=>evaluate("document.querySelector('.prof-learning h4').textContent.startsWith('Step 1')"),'lesson objective');
+    await lessonButton('Read this lesson aloud');
+    await until(()=>evaluate("/local voice|local English voice|Narration unavailable/.test(document.querySelector('.prof-voice-status').textContent)"),'optional narration or text fallback');
+    await lessonButton('Stop narration');
+    assert.equal(await evaluate("document.querySelector('.prof-voice-status').textContent"),'Narration stopped.');
+    await lessonButton('Next lesson step');assert.ok(await evaluate("document.querySelector('.prof-learning h4').textContent.startsWith('Step 2')"));
+    await lessonButton('Next lesson step');assert.ok(await evaluate("document.querySelector('.prof-learning h4').textContent.startsWith('Step 3')"));
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1&&[...document.querySelectorAll('.prof-learning button')].filter(b=>b.getBoundingClientRect().height>0).every(b=>b.getBoundingClientRect().height>=43.9)"));
+    await evaluate("document.querySelectorAll('.prof-knowledge-choices button')[0].click()");
+    assert.ok(await evaluate("document.querySelector('.prof-knowledge-feedback').textContent.startsWith('Not yet.')"));
+    await lessonButton('Review concept');assert.ok(await evaluate("document.querySelector('.prof-learning h4').textContent.startsWith('Step 2')"));
+    await lessonButton('Next lesson step');await evaluate("document.querySelectorAll('.prof-knowledge-choices button')[2].click()");
+    assert.ok(await evaluate("document.querySelector('.prof-knowledge-feedback').textContent.startsWith('Correct.')&&[...document.querySelectorAll('.prof-knowledge-choices button')].every(b=>b.disabled)"));
+    assert.equal(await evaluate("document.querySelector('#notebook').textContent"),evidence,'knowledge checks never alter practical evidence');
+    await evaluate("document.querySelector('#localGuide').click()");
+    assert.ok(await evaluate("document.querySelector('.prof-learning').hidden&&!document.querySelector('.prof-learning h4').textContent&&!document.querySelector('.prof-knowledge-feedback').textContent&&!document.querySelector('.prof-knowledge-choices').children.length"));
+    await evaluate("document.querySelector('#localGuide').click()");
+    assert.ok(await evaluate("document.querySelector('.prof-learning h4').textContent.startsWith('Step 1')"));
+    console.log('Prof. CEPRES sequenced learning, narration control, remediation, mastery and guidance reset passed.');
    }
    console.log('Prof. CEPRES teaching checks passed: '+file);
   }
@@ -114,7 +136,7 @@ try{
    await page.call('Page.navigate',{url:base+'/'+file});
    await until(()=>evaluate("location.pathname.endsWith('/"+file+"')&&document.readyState==='complete'&&!!document.querySelector('#stage canvas')"),file+' mobile 3D view');
    await until(()=>evaluate("(()=>{const c=document.querySelector('#stage canvas');return c?.dataset.renderQuality==='balanced'&&c.width>0&&c.width<=c.clientWidth+1&&c.height<=c.clientHeight+1})()"),file+' balanced drawing buffer');
-   await until(()=>evaluate("!document.querySelector('#profCepres').hidden&&document.querySelector('#profCepres h3').textContent.length>0&&document.querySelector('#profCepres ul').children.length>0"),file+' instructor and competencies');
+   await until(()=>evaluate("!document.querySelector('#profCepres').hidden&&document.querySelector('#profCepres h3').textContent.length>0&&document.querySelector('#profCepres ul').children.length>0"),file+' instructor and competencies');assert.ok(await evaluate("document.querySelector('.prof-learning h4').textContent.startsWith('Step 1')"));
    if(width===360){
     const evidence="JSON.stringify([document.querySelector('#notebook')?.textContent,[...document.querySelectorAll('#steps li')].map(li=>[li.textContent,li.className])])";
     const before=await evaluate(evidence),selector=['room.html','titration-room.html','plant-room.html'].includes(file)?'#overview':'#inspect';
@@ -127,6 +149,10 @@ try{
      await until(()=>evaluate("document.querySelector('#profCepres').textContent.includes('1 of 6 competency indicators')"),'water practice competency update');
     }
     console.log('Prof. CEPRES teaching checks passed: '+file);
+   }
+   if(width===320&&file==='room.html'){
+    await evaluate("document.querySelector('.prof-learning summary').click();const next=[...document.querySelectorAll('.prof-learning button')].find(b=>b.textContent==='Next lesson step');next.click();next.click()");
+    assert.equal(await evaluate("document.querySelectorAll('.prof-knowledge-choices button').length"),3);
    }
    const layout=await evaluate("(()=>{const stage=document.querySelector('#stage').getBoundingClientRect(),camera=document.querySelector('.camera').getBoundingClientRect(),overlay=document.querySelector('.overlay').getBoundingClientRect();return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,stageHeight:stage.height,separate:overlay.bottom<=stage.top+1&&stage.bottom<=camera.top+1,buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0).map(b=>b.getBoundingClientRect().height),hidden:[...document.querySelectorAll('[hidden]')].every(e=>getComputedStyle(e).display==='none')}})()");
    assert.equal(layout.width,width,file+' viewport');assert.ok(layout.scroll<=width+1,file+' overflow: '+JSON.stringify(layout));
@@ -147,6 +173,6 @@ try{
  }
  await page.call('Page.navigate',{url:base+'/room.html?exam=1'});
  await until(()=>evaluate("location.pathname.endsWith('/room.html')&&location.search==='?exam=1'&&!!document.querySelector('#stage canvas')"),'legacy exam marker guard');
- assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&document.querySelector('#profCepres button').disabled"),true);
+ assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&document.querySelector('#profCepres button').disabled&&document.querySelector('.prof-learning').hidden&&!document.querySelector('.prof-learning h4').textContent"),true);
  console.log('Legacy practice instructor suppressed by examination marker.');
 }finally{for(const ws of sockets)ws.close();browser.kill();server.kill()}

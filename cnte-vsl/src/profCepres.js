@@ -1,3 +1,4 @@
+import {attachInstructorLearning} from './profCepresLearning.js';
 // Static, simulation-only teaching cards. The instructor never submits actions.
 const lessons={
  'quantitative-chemistry':{title:'Concentration and precision',objective:'Relate measured solute mass and final solution volume to concentration.',principle:'Concentration expresses the amount of solute in a defined volume. Calibration, measurement uncertainty and uniform mixing influence the reliability of a recorded result.',demo:'Observe the virtual flask at eye level.'},
@@ -32,10 +33,11 @@ export function attachProfCepres({laboratory,guide,isAllowed,demonstrationSelect
  const button=document.createElement('button');button.type='button';button.textContent=demonstrationLabel;
  button.onclick=()=>{if(!isAllowed()||panel.hidden)return;const view=document.querySelector(demonstrationSelector);if(!view){status.textContent='The 3D view is unavailable; use the accessible practical controls.';return;}view.click();document.querySelector(stageSelector)?.scrollIntoView({block:'center'});status.textContent='View changed only; no practical action was submitted.'};
  panel.append(heading,title,objective,details,progress,indicators,demoText,button,status);guide.after(panel);
+ const learning=attachInstructorLearning({laboratory,isAllowed,host:panel});
  let signature='';
  function update(assessment){
   const lesson=instructorLesson(laboratory,assessment,isAllowed()),next=JSON.stringify(lesson);
-  if(next===signature)return;signature=next;panel.hidden=!lesson;button.disabled=!lesson;
+  if(next===signature)return;signature=next;panel.hidden=!lesson;button.disabled=!lesson;learning.update(lesson);
   if(!lesson){title.textContent=objective.textContent=principle.textContent=progress.textContent=demoText.textContent=status.textContent='';list.replaceChildren();details.open=indicators.open=false;indicators.hidden=true;return;}
   title.textContent=lesson.title;objective.textContent=lesson.objective;principle.textContent=lesson.principle;demoText.textContent=lesson.demo;
   progress.textContent=lesson.competencies.length?lesson.completed+' of '+lesson.competencies.length+' competency indicators demonstrated in this practice.':'Competency review will appear when assessment evidence is available.';

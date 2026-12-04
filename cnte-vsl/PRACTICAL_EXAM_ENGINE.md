@@ -347,3 +347,27 @@ can update competency indicators. These legacy rooms do not implement the
 formal examination transport; the instructor additionally hides and clears
 its content if an examination query marker is present. This defensive marker
 does not turn legacy practice into a formal examination.
+
+### Sequenced instruction and optional narration (Phase 2E.3)
+
+All fourteen instructor cards now provide a three-step sequence: learning
+objective, concept explanation and a non-graded multiple-choice knowledge
+check. Incorrect responses offer a conceptual hint and a review action;
+the learner may retry, while a correct response marks the concept check
+complete for the current guided session. These formative responses do not
+modify the practical notebook, competency rubric, examination score, or
+server records. The content is static and simulation-only.
+
+Read-aloud uses the browser speech synthesis API only on explicit learner
+request, and only if a local English voice is available. The text remains
+available without a supported voice; no text is sent to an external
+narration service by this implementation. Narration stops when navigating
+lesson steps, closing the lesson, losing guidance permission, hiding the
+document or leaving the page. Formal examination and unassisted practice
+remove lesson content and clear the local knowledge-check state.
+
+Automated tests verify all fourteen questions, local-voice selection and
+cancellation with a simulated speech engine, and real browser navigation,
+incorrect-answer remediation, correct-answer feedback, text fallback,
+unchanged practical evidence, and guidance resets. Audible speech quality
+still requires a physical-device check.
