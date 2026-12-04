@@ -4,11 +4,13 @@ import {bindRoomDrag,createApparatusPreview} from './directManipulation.js';
 import {createChemistryNavigation} from './chemistryNavigationClient.js';
 import {createDemonstrator} from './roomAvatar.js';
 import {createRoomRenderPolicy} from './roomRenderPolicy.js';
+import {attachProfCepres} from './profCepres.js';
 import {FLASK_PROFILE,visualLiquidProfile,visualMeniscusHeight} from './chemistrySpatialView.js';
 const $=id=>document.getElementById(id),examMode=new URLSearchParams(location.search).get('exam')==='1';
 let state=newDilutionRoom(),exam=null,view={model:null,canAct:false,guidance:false},sceneUpdate=()=>{};
 const allowed=()=>examMode?view.guidance:$('localMode').value==='guided'||$('localGuide').checked;
 const canAct=()=>!examMode||view.canAct;
+const instructorPanel=attachProfCepres({laboratory:'dilution',guide:$('guide'),isAllowed:allowed});
 function render(updateScene=true){
  const a=view.model?.attempt,approved=a?.review?.decision==='approved',r=state.records[0];
  $('assignment').textContent=examMode?(a?.assignment.prompt||'Waiting for dilution assignment.'):'Dilute virtual '+state.sampleLabel+' ('+state.stockM.toFixed(3)+' mol/L) to '+state.targetM.toFixed(3)+' mol/L in '+state.finalMl+' mL.';
@@ -16,7 +18,7 @@ function render(updateScene=true){
  $('aliquotReading').textContent='Measured aliquot: '+(state.aspiratedMl?state.aspiratedMl.toFixed(1)+' mL':'not measured');
  $('volumeReading').textContent='Flask: '+state.volumeMl.toFixed(1)+' mL';
  const assessment=examMode?a?.assessment:dilutionAssessment(state);
- $('score').textContent=assessment?'Score: '+assessment.score+'/100':'Examination assessment pending';
+ instructorPanel.update(assessment);$('score').textContent=assessment?'Score: '+assessment.score+'/100':'Examination assessment pending';
  $('notebook').textContent=r?JSON.stringify(r,null,2):'No observations.';
  const analysis=(allowed()||approved)&&r?dilutionAnalysis(r):null;
  $('analysis').hidden=!analysis;$('analysis').textContent=analysis?'Calculated concentration '+analysis.concentration.toFixed(5)+' mol/L; illustrative standard uncertainty ±'+analysis.standardUncertainty.toFixed(5)+' mol/L (assuming independent pipette 0.1 mL and flask 0.5 mL uncertainties).':'';

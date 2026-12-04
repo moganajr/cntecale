@@ -4,10 +4,12 @@ import {bindRoomDrag,createApparatusPreview} from './directManipulation.js';
 import {createChemistryNavigation} from './chemistryNavigationClient.js';
 import {createDemonstrator} from './roomAvatar.js';
 import {createRoomRenderPolicy} from './roomRenderPolicy.js';
+import {attachProfCepres} from './profCepres.js';
 const $=id=>document.getElementById(id),examMode=new URLSearchParams(location.search).get('exam')==='1';
 let state=newDensityRoom(),exam=null,view={model:null,canAct:false,guidance:false},sceneUpdate=()=>{};
 const allowed=()=>examMode?view.guidance:$('localMode').value==='guided'||$('localGuide').checked;
 const canAct=()=>!examMode||view.canAct;
+const instructorPanel=attachProfCepres({laboratory:'density',guide:$('guide'),isAllowed:allowed});
 function render(updateScene=true){
  const a=view.model?.attempt,approved=a?.review?.decision==='approved',r=state.records[0];
  $('assignment').textContent=examMode?(a?.assignment.prompt||'Waiting for density assignment.'):'Determine the density of '+state.sampleLabel+'.';
@@ -15,7 +17,7 @@ function render(updateScene=true){
  $('massReading').textContent=state.weighed?'Net mass: '+state.massG.toFixed(3)+' g':'Net mass: —';
  $('volumeReading').textContent=state.collected?'Cylinder: '+state.volumeMl.toFixed(1)+' mL':'Cylinder: —';
  const assessment=examMode?a?.assessment:densityAssessment(state);
- $('score').textContent=assessment?'Score: '+assessment.score+'/100':'Examination assessment pending';
+ instructorPanel.update(assessment);$('score').textContent=assessment?'Score: '+assessment.score+'/100':'Examination assessment pending';
  $('notebook').textContent=r?JSON.stringify(r,null,2):'No observations.';
  const analysis=(allowed()||approved)&&r?densityAnalysis(r):null;
  $('analysis').hidden=!analysis;$('analysis').textContent=analysis?'Calculated density '+analysis.density.toFixed(4)+' g/mL; illustrative standard uncertainty ±'+analysis.standardUncertainty.toFixed(4)+' g/mL (assuming 0.002 g and 0.5 mL independent uncertainties).':'';

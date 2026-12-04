@@ -22,7 +22,7 @@ export function createChemistryNavigation(T,scene,camera,host,canvas,{meniscusY,
   updateCamera();updateStatus();
  }
  for(const [id,label] of [['overview','Overview'],['balance','Balance'],['flask','Flask'],['eye-level',eyeLabel],['first-person','First-person'],['third-person','Third-person']]){
-  const b=button(views,label,()=>choose(id));b.setAttribute('aria-pressed',String(id===mode));buttons.set(id,b);
+  const b=button(views,label,()=>choose(id));b.dataset.cameraView=id;b.setAttribute('aria-pressed',String(id===mode));buttons.set(id,b);
  }
  const active=k=>keyboard.has(k)||touch.has(k);
  const input=()=>({forward:Number(active('forward'))-Number(active('back')),strafe:Number(active('right'))-Number(active('left')),turn:Number(active('turnRight'))-Number(active('turnLeft')),look:Number(active('lookUp'))-Number(active('lookDown'))});

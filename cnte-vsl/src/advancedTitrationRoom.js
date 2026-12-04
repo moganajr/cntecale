@@ -4,10 +4,12 @@ import {attachImmersiveExam} from './immersiveExamClient.js';
 import {createChemistryNavigation} from './chemistryNavigationClient.js';
 import {createDemonstrator} from './roomAvatar.js';
 import {createRoomRenderPolicy} from './roomRenderPolicy.js';
+import {attachProfCepres} from './profCepres.js';
 const $=id=>document.getElementById(id),examMode=new URLSearchParams(location.search).get('exam')==='1';
 let state=newAdvancedTitration(),exam=null,view={model:null,canAct:false,guidance:false},sceneUpdate=()=>{},lastChart='';
 const allowed=()=>examMode?view.guidance:$('localMode').value==='guided'||$('localGuide').checked;
 const canAct=()=>!examMode||view.canAct;
+const instructorPanel=attachProfCepres({laboratory:'advanced-titration',guide:$('guide'),isAllowed:allowed});
 const ph=()=>examMode?state.trial.pH:roomPH(state.trial);
 function renderChart(){
  const points=state.points.length?state.points:state.records.at(-1)?.points||[],signature=JSON.stringify(points);if(signature===lastChart)return;lastChart=signature;
@@ -25,7 +27,7 @@ function render(updateScene=true){
  $('held').textContent=t.held?'Holding: '+t.held:'Hands empty';
  $('reading').textContent='Burette reading: '+(t.filled?t.delivered.toFixed(1)+' mL':'not filled');
  $('ph').textContent=Number.isFinite(ph())?'Observed pH: '+ph().toFixed(2):'Observed pH: —';
- const assessment=examMode?a?.assessment:advancedTitrationAssessment(state);$('score').textContent=assessment?'Score: '+assessment.score+'/100':'Examination assessment pending';
+ const assessment=examMode?a?.assessment:advancedTitrationAssessment(state);instructorPanel.update(assessment);$('score').textContent=assessment?'Score: '+assessment.score+'/100':'Examination assessment pending';
  const notes=$('notebook');notes.replaceChildren();if(!state.records.length)notes.textContent='No trials recorded.';
  for(const [i,r] of state.records.entries()){const p=document.createElement('p');p.textContent='Trial '+(i+1)+': '+r.initialMl.toFixed(1)+' → '+r.finalMl.toFixed(1)+' mL; titre '+r.titre.toFixed(2)+' mL'+(typeof r.accepted==='boolean'?(r.accepted?' · accepted':' · repeat required'):'');notes.append(p)}
  const analysis=allowed()||approved?advancedTitrationAnalysis(state):null;

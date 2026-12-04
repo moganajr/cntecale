@@ -4,10 +4,12 @@ import {bindRoomDrag,createApparatusPreview} from './directManipulation.js';
 import {createChemistryNavigation} from './chemistryNavigationClient.js';
 import {createDemonstrator} from './roomAvatar.js';
 import {createRoomRenderPolicy} from './roomRenderPolicy.js';
+import {attachProfCepres} from './profCepres.js';
 const $=id=>document.getElementById(id),examMode=new URLSearchParams(location.search).get('exam')==='1';
 let state=newThermalRoom(),exam=null,view={model:null,canAct:false,guidance:false},sceneUpdate=()=>{},lastChart='';
 const allowed=()=>examMode?view.guidance:$('localMode').value==='guided'||$('localGuide').checked;
 const canAct=()=>!examMode||view.canAct;
+const instructorPanel=attachProfCepres({laboratory:'thermal',guide:$('guide'),isAllowed:allowed});
 function renderChart(){
  const points=state.points,signature=JSON.stringify(points);if(signature===lastChart)return;lastChart=signature;
  const svg=$('curve'),ns='http://www.w3.org/2000/svg';svg.replaceChildren();
@@ -24,7 +26,7 @@ function render(updateScene=true){
  $('massReading').textContent=state.loaded?'Water mass: '+state.massG.toFixed(1)+' g':'Water mass: —';
  $('temperatureReading').textContent=state.thermometer?'Thermometer: '+state.temperatureC.toFixed(1)+' °C':'Thermometer: —';
  $('energyReading').textContent='Virtual energy: '+state.energyJ.toFixed(0)+' J / '+state.energyTargetJ+' J · '+state.timeS+' s';
- const assessment=examMode?a?.assessment:thermalAssessment(state);$('score').textContent=assessment?'Score: '+assessment.score+'/100':'Examination assessment pending';
+ const assessment=examMode?a?.assessment:thermalAssessment(state);instructorPanel.update(assessment);$('score').textContent=assessment?'Score: '+assessment.score+'/100':'Examination assessment pending';
  $('notebook').textContent=r?JSON.stringify({sample:r.sample,massG:r.massG,energyJ:r.energyJ,initialC:r.initialC,finalC:r.finalC,reportedC:r.reportedC},null,2):'No observations.';
  const analysis=(allowed()||approved)&&r?thermalAnalysis(r):null;
  $('analysis').hidden=!analysis;$('analysis').textContent=analysis?'Calculated specific heat '+analysis.specificHeat.toFixed(4)+' J/g·°C; illustrative standard uncertainty ±'+analysis.standardUncertainty.toFixed(4)+' J/g·°C; energy balance residual '+analysis.energyBalanceJ.toFixed(1)+' J. Assumed independent measurement uncertainties.':'';

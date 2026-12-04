@@ -310,3 +310,22 @@ devices. These are calculated buffer sizes, not measured battery or total
 memory savings. Tests cover the pure policy, 30 FPS pacing, visibility
 suppression, resumption and actual balanced canvas dimensions for all twelve
 rooms in emulated phone viewports.
+
+### Prof. CEPRES instructor framework (Phase 2E.1)
+
+The five quantitative chemistry workbenches now share a virtual instructor
+panel with a concept explanation, learning objective, formative competency
+indicators from the existing assessment (when available), and an instrument
+close-up demonstration. This first implementation uses static educational
+cards and existing room guidance, not generative AI. The demonstration only
+selects the existing camera view; it never submits a practical action,
+populates an answer or changes a recorded measurement. The original
+instructor avatar and accessible practical controls remain in place.
+
+Existing guidance permissions determine visibility: guided practice and
+explicit optional guidance enable the panel; formal examination and
+unassisted independent practice clear its instructional content, hide the
+panel and disable the demonstration action. Tests cover all five lesson
+cards, mobile demonstrations, unchanged notebook evidence, competency
+progress and guided/independent/formal visibility. The server remains the
+authority for examination actions and scores.

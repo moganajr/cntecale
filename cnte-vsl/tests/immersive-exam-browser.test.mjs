@@ -31,7 +31,7 @@ try{
  await until(()=>evaluate("location.search==='?exam=1'&&!!document.querySelector('#scene canvas')&&document.body.innerText.includes('Ready to start')"),'immersive WebGL');
  await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Start practical').click()");
  await until(()=>evaluate("document.querySelector('#immersiveExamTimer').textContent.includes('Remaining:')&&!document.querySelector('[data-action=ppe]').disabled"),'active attempt');
- assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#restart').hidden&&document.querySelector('#download').hidden&&document.querySelector('aside details').hidden"),true);
+ assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&!document.querySelector('#profCepres ul').textContent"),true);assert.equal(await evaluate("document.querySelector('#restart').hidden&&document.querySelector('#download').hidden&&document.querySelector('aside details').hidden"),true);
  async function point(x,y,z){
   return evaluate(`(async()=>{const T=await import('./node_modules/three/build/three.module.js');const c=document.querySelector('#scene canvas');c.scrollIntoView({block:'center'});const r=c.getBoundingClientRect(),camera=new T.PerspectiveCamera(40,r.width/r.height,.1,100);camera.position.set(5,4.5,8);camera.lookAt(0,.8,0);camera.updateMatrixWorld();const v=new T.Vector3(${x},${y},${z}).project(camera);return {x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}})()`)
  }
@@ -98,7 +98,7 @@ try{
   await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Start practical').click()");
   await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),mode+' active');
   if(mode==='guided'){
-   assert.ok(await evaluate("document.querySelector('#guide').textContent.length>0"));
+   assert.ok(await evaluate("document.querySelector('#guide').textContent.length>0"));assert.equal(await evaluate("!document.querySelector('#profCepres').hidden"),true);
    await evaluate("document.querySelector('[data-action=ppe]').click()");await until(async()=> (await api(path+'/exam',undefined,identity)).attempt.state.ppe,'guided preparation');
    await until(()=>evaluate("!!document.querySelector('#scene canvas')&&!!document.querySelector('#navigationStatus')&&!document.querySelector('[data-action=ppe]').disabled"),'guided apparatus ready');
    const stored=await point(-4.43,.66,-2.65),bench=await point(-2,.75,0);
@@ -107,9 +107,9 @@ try{
    await until(async()=> (await api(path+'/exam',undefined,identity)).attempt.state.calibrated,'storage apparatus collection');
   }
   else{
-   assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');
+   assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&!document.querySelector('#profCepres ul').textContent"),true);
    await evaluate("document.querySelector('.exam-panel input[type=checkbox]').click()");
-   await until(()=>evaluate("document.querySelector('#guide').textContent.length>0"),'optional guidance');
+   await until(()=>evaluate("document.querySelector('#guide').textContent.length>0&&!document.querySelector('#profCepres').hidden"),'optional guidance');
   }
  }
  console.log('Immersive examination browser passed: WebGL, real canvas PPE click, reference drag and solvent delivery, accessible full practical, formal restrictions, countdown, server score 100/100, guided mode, storage collection, optional independent guidance, collision-aware navigation, eye-level camera, instrument adjustments, operation animations and reviewed uncertainty display.');
