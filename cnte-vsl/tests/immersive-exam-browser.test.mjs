@@ -44,13 +44,16 @@ try{
  const afterReload=(await api(exam,undefined,student)).attempt;
  assert.equal(afterReload.id,beforeReload.id);assert.equal(afterReload.deadlineAt,beforeReload.deadlineAt);assert.equal(afterReload.state.ppe,true);
  await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),'PPE synchronized');
- const reference=await point(-2.85,.36,.75),balance=await point(-2,.75,0);
- assert.deepEqual(await evaluate("[document.elementFromPoint("+reference.x+","+reference.y+")?.tagName,document.elementFromPoint("+balance.x+","+balance.y+")?.tagName]"),['CANVAS','CANVAS']);
- await mouse('mouseMoved',reference);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('50 g reference')"),'reference hover');
- await mouse('mousePressed',reference,1);
- await mouse('mouseMoved',{x:(reference.x+balance.x)/2,y:(reference.y+balance.y)/2},1);
- await mouse('mouseMoved',balance,1);await mouse('mouseReleased',balance);
- try{await until(async()=> (await api(exam,undefined,student)).attempt.state.calibrated,'3D reference drag')}catch(e){console.log('Reference drag diagnostic',reference,balance,await evaluate("document.querySelector('#feedback').textContent+' | '+document.querySelector('#scene').innerText+' | '+document.querySelector('#navigationStatus').textContent"));throw e}
+ for(let retry=0;retry<3;retry++){
+  const reference=await point(-2.85,.36,.75),balance=await point(-2,.75,0);
+  assert.deepEqual(await evaluate("[document.elementFromPoint("+reference.x+","+reference.y+")?.tagName,document.elementFromPoint("+balance.x+","+balance.y+")?.tagName]"),['CANVAS','CANVAS']);
+  await mouse('mouseMoved',reference);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('50 g reference')"),'reference hover');
+  await mouse('mousePressed',reference,1);await sleep(80);
+  await mouse('mouseMoved',{x:(reference.x+balance.x)/2,y:(reference.y+balance.y)/2},1);
+  await mouse('mouseMoved',balance,1);await sleep(80);await mouse('mouseReleased',balance);
+  await sleep(300);if((await api(exam,undefined,student)).attempt.state.calibrated)break;
+ }
+ await until(async()=> (await api(exam,undefined,student)).attempt.state.calibrated,'3D reference drag');
  const steps=[
   ["document.querySelector('[data-action=container]').click()",s=>s.container],
   ["document.querySelector('[data-action=tare]').click()",s=>s.tared],

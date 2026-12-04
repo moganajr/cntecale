@@ -223,3 +223,26 @@ exports. Model tests cover all three assignments, incorrect aliquot and
 volume gates; browser tests cover actual drag transfer, incremental delivery,
 review and the 100/100 server result. Recovery includes the dilution adapter.
 This is a simulation pilot, not certified laboratory metrology or proctoring.
+
+## Phase 2C.3 — Repeated-trial titration
+
+This adapter extends the existing virtual titration state machine with optional
+assignment inputs while preserving the original default scenario and grading.
+Three synthetic virtual cases use the existing idealized pH and endpoint
+functions. The repeated-trial workbench reuses the apparatus collection and
+preparation actions, supports discrete server-authoritative delivery, a clickable
+3D stopcock, a burette eye-level view and an observed pH-versus-volume curve.
+
+The original metrology helpers calculate titres and check concordance (two
+accepted measurements, spread at most 0.20 mL). The existing practical rubric
+is reused; the interpretation criterion additionally requires a correct
+calculated concentration, and passing requires the calculation to be correct.
+The uncertainty analysis is illustrative and assumes independent reading and
+sample-volume uncertainties; it excludes systematic and reference-solution
+uncertainty. The model is not a calibrated laboratory method.
+
+The repeated-trial activity is selectable in the existing examination dashboard.
+Formal student responses omit the hidden case concentration and trial acceptance
+flags until review, but expose simulated physical readings and measured curve
+points. The classic single-trial laboratory remains available. Recovery and
+approved exports use the existing persistence service. This is not proctoring.

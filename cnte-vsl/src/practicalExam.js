@@ -57,8 +57,8 @@ function teacherView(){
 function studentView(){
  $('learner').hidden=false;
  if(model.configured===false){$('immersiveLink').hidden=true;$('assignment').textContent='Waiting for lecturer configuration.';$('start').disabled=true;$('controls').hidden=true;return}
- const a=model.attempt,active=a?.status==='active',densityLab=model.laboratory==='density'||model.laboratory==='dilution';
- $('immersiveLink').hidden=false;$('immersiveLink').href=model.laboratory==='dilution'?'dilution-room.html?exam=1':densityLab?'density-room.html?exam=1':'general-chemistry-room.html?exam=1';$('immersiveLink').textContent=model.laboratory==='dilution'?'Open dilution practical':densityLab?'Open density measurement practical':'Open immersive 3D practical';
+ const a=model.attempt,active=a?.status==='active',densityLab=['density','dilution','advanced-titration'].includes(model.laboratory);
+ $('immersiveLink').hidden=false;$('immersiveLink').href=model.laboratory==='advanced-titration'?'advanced-titration-room.html?exam=1':model.laboratory==='dilution'?'dilution-room.html?exam=1':densityLab?'density-room.html?exam=1':'general-chemistry-room.html?exam=1';$('immersiveLink').textContent=model.laboratory==='advanced-titration'?'Open repeated-trial titration':model.laboratory==='dilution'?'Open dilution practical':densityLab?'Open density measurement practical':'Open immersive 3D practical';
  $('title').textContent='Student · '+model.mode;
  $('assignment').textContent=a?a.assignment.prompt+' — '+a.status:'Ready to start the assigned practical.';
  $('start').disabled=active||(a&&model.attemptLimit!==null&&a.number>=model.attemptLimit);

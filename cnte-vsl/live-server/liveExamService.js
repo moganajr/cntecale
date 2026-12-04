@@ -3,6 +3,7 @@ import {createPracticalExamEngine,DEFAULT_RUBRIC,PRACTICAL_MODES} from './practi
 import {SPATIAL_EXAM_ADAPTERS} from './spatialExamAdapters.js';
 import {DENSITY_ASSIGNMENTS,densityStudentState} from '../src/densityPractical.js';
 import {DILUTION_ASSIGNMENTS,dilutionStudentState} from '../src/dilutionPractical.js';
+import {TITRATION_ASSIGNMENTS,advancedTitrationStudentState} from '../src/advancedTitration.js';
 
 const assignment={id:'nacl-standard',prompt:'Prepare the assigned 100 mL, 0.100 mol/L virtual sodium chloride solution.'};
 const studentState=s=>({ppe:s.ppe,calibrated:s.calibrated,tared:s.tared,container:s.container,massG:s.massG,reagent:s.reagent,volumeMl:s.volumeMl,dissolved:s.dissolved,transferred:s.transferred,mixed:s.mixed,volumetric:s.volumetric,records:s.records});
@@ -38,7 +39,7 @@ export function createLiveExamService({getRoom,clock=Date.now,roomLifetimeMs=4*6
   return learner?{role:'student',id:learner.id}:null;
  }
  function project(a){
-  const view={id:a.id,number:a.number,mode:a.mode,assignment:a.assignment,startedAt:a.startedAt,deadlineAt:a.deadlineAt,serverTime:clock(),status:a.status,submissionReason:a.submissionReason,state:a.lab==='density'?densityStudentState(a.state):a.lab==='dilution'?dilutionStudentState(a.state):studentState(a.state)};
+  const view={id:a.id,number:a.number,mode:a.mode,assignment:a.assignment,startedAt:a.startedAt,deadlineAt:a.deadlineAt,serverTime:clock(),status:a.status,submissionReason:a.submissionReason,state:a.lab==='density'?densityStudentState(a.state):a.lab==='dilution'?dilutionStudentState(a.state):a.lab==='advanced-titration'?advancedTitrationStudentState(a.state,a.mode!=='examination'||a.status==='reviewed'):studentState(a.state)};
   if(a.mode!=='examination')view.assessment=a.assessment;
   if(a.status==='reviewed'){view.assessment=a.assessment;view.review=a.review}
   return view;
@@ -80,8 +81,8 @@ export function createLiveExamService({getRoom,clock=Date.now,roomLifetimeMs=4*6
    if(!operation){
     if(sessions.has(key))throw Error('An examination is already configured');
     if(!liveRoom)throw Error('Classroom unavailable');
-    const lab=b.activity??'quantitative-chemistry';if(!['quantitative-chemistry','density','dilution'].includes(lab))throw Error('Unsupported chemistry practical');
-    const config=engine.register({id:key,lab,mode:b.mode,durationMinutes:b.durationMinutes,attemptLimit:b.attemptLimit,assignments:lab==='density'?DENSITY_ASSIGNMENTS:lab==='dilution'?DILUTION_ASSIGNMENTS:[assignment],rubric:DEFAULT_RUBRIC});
+    const lab=b.activity??'quantitative-chemistry';if(!['quantitative-chemistry','density','dilution','advanced-titration'].includes(lab))throw Error('Unsupported chemistry practical');
+    const config=engine.register({id:key,lab,mode:b.mode,durationMinutes:b.durationMinutes,attemptLimit:b.attemptLimit,assignments:lab==='density'?DENSITY_ASSIGNMENTS:lab==='dilution'?DILUTION_ASSIGNMENTS:lab==='advanced-titration'?TITRATION_ASSIGNMENTS:[assignment],rubric:DEFAULT_RUBRIC});
     const created={config,room:roomRecord(liveRoom),attempts:new Map(),extra:new Map()};sessions.set(key,created);dirty=true;return send(201,teacherView(created));
    }
    if(!session)throw Error('Lecturer must configure an examination first');

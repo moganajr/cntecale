@@ -1,13 +1,13 @@
 import {strongAcidBasePH,equivalenceVolumeMl} from './science.js';
 const capacity=50;
 export const newTitrationRoom=()=>({ppe:false,flask:'store',burette:'store',sample:'store',indicator:'store',reference:'store',held:null,sampleMl:0,filled:false,indicatorAdded:false,inspected:false,delivered:0,reading:null,records:[],events:[]});
-export function roomPH(s){return s.sampleMl>0?strongAcidBasePH(.1,s.sampleMl,.1,s.delivered):null}
-export function roomEndpoint(s){return s.sampleMl>0?equivalenceVolumeMl(.1,s.sampleMl,.1):null}
+export function roomPH(s){return s.sampleMl>0?strongAcidBasePH(s.assignment?.acidMolarity??.1,s.sampleMl,s.assignment?.baseMolarity??.1,s.delivered):null}
+export function roomEndpoint(s){return s.sampleMl>0?equivalenceVolumeMl(s.assignment?.acidMolarity??.1,s.sampleMl,s.assignment?.baseMolarity??.1):null}
 export function titrationRoomAction(s,id){const result=apply(s,id);s.events.push({action:id,result,at:new Date().toISOString(),delivered:s.delivered});return result;}
 function apply(s,id){
  if(id==='safety'){s.ppe=true;return 'Virtual safety equipment confirmed.';}
  if(!s.ppe)return 'Visit the safety station first.';
- if(id==='flask'&&s.held==='sample'&&s.flask==='bench'){if(s.sampleMl>0)return 'Sample is already prepared.';s.sampleMl=25;return 'Sample transferred to flask.';}
+ if(id==='flask'&&s.held==='sample'&&s.flask==='bench'){if(s.sampleMl>0)return 'Sample is already prepared.';s.sampleMl=s.assignment?.acidVolumeMl??25;return 'Sample transferred to flask.';}
  if(id==='flask'&&s.held==='indicator'&&s.flask==='bench'){if(!s.sampleMl)return 'Prepare the sample first.';s.indicatorAdded=true;return 'Indicator added.';}
  if(id==='burette'&&s.held==='reference'&&s.burette==='bench'){if(s.filled)return 'The burette already contains reference solution.';s.filled=true;s.delivered=0;return 'Reference solution transferred to burette.';}
  if(['flask','burette','sample','indicator','reference'].includes(id)){if(s.held)return 'Put down the item you are carrying first.';if(id==='flask'&&s.sampleMl||id==='burette'&&s.filled)return 'Prepared equipment stays on the workbench during the trial.';s.held=id;s[id]='held';return 'Collected '+id+'.';}
