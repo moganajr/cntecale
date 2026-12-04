@@ -292,3 +292,21 @@ Visible mobile buttons meet the 44 CSS pixel height baseline and all seven
 rooms include keyboard skip links. The browser suite verifies non-overlapping
 stage and controls, horizontal fit, hidden states and keyboard navigation at
 320 and 360 CSS pixels. Scientific models and assessment rules are unchanged.
+
+### Display-only rendering policy (Phase 2D.3)
+
+All twelve immersive rooms share a rendering policy. Narrow viewports (850 CSS
+pixels or less), reported memory of 4 GB or less, or four or fewer reported
+logical processors use a balanced profile: device pixel ratio is capped at 1
+and continuous drawing is paced at approximately 30 FPS. Standard profiles
+keep their existing 1.5 or 1.6 pixel-ratio caps and native frame cadence.
+Continuous draws stop when the document is hidden or the stage is offscreen;
+interactive state updates remain available. Scientific state, fluid-delivery
+timing and assessment deadlines are independent of the draw gate.
+
+Compared with prior caps of 1.5 and 1.6, a ratio of 1 reduces drawing-buffer
+pixel counts by approximately 56% and 61% respectively on high-DPI constrained
+devices. These are calculated buffer sizes, not measured battery or total
+memory savings. Tests cover the pure policy, 30 FPS pacing, visibility
+suppression, resumption and actual balanced canvas dimensions for all twelve
+rooms in emulated phone viewports.

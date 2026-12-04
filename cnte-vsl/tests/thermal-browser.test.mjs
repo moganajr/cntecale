@@ -79,7 +79,7 @@ try{
  for(const file of ['general-chemistry-room.html','density-room.html','dilution-room.html','advanced-titration-room.html','thermal-room.html','practical-exam.html']){
   await page.call('Page.navigate',{url:base+'/'+file});
   await until(()=>evaluate("location.pathname.endsWith("+JSON.stringify(file)+")&&document.readyState==='complete'"),file+' mobile load');
-  if(file!=='practical-exam.html')await until(()=>evaluate("!!document.querySelector('#scene canvas')"),file+' 3D view');
+  if(file!=='practical-exam.html')await until(()=>evaluate("(()=>{const c=document.querySelector('#scene canvas');return c?.dataset.renderQuality==='balanced'&&c.width>0&&c.width<=c.clientWidth+1&&c.height<=c.clientHeight+1})()"),file+' balanced drawing buffer');
   const layout=await evaluate("({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0).map(b=>b.getBoundingClientRect().height),hidden:[...document.querySelectorAll('[hidden]')].every(e=>getComputedStyle(e).display==='none')})");
   assert.equal(layout.width,360,file+' viewport');assert.ok(layout.scroll<=layout.width+1,file+' horizontal overflow: '+JSON.stringify(layout));
   assert.ok(layout.buttons.length>0&&layout.buttons.every(h=>h>=43.9),file+' touch controls');assert.ok(layout.hidden,file+' hidden content');
@@ -95,6 +95,7 @@ try{
   for(const file of ['room.html','titration-room.html','physics-room.html','plant-room.html','gear-room.html','irrigation-room.html','training-room.html']){
    await page.call('Page.navigate',{url:base+'/'+file});
    await until(()=>evaluate("location.pathname.endsWith('/"+file+"')&&document.readyState==='complete'&&!!document.querySelector('#stage canvas')"),file+' mobile 3D view');
+   await until(()=>evaluate("(()=>{const c=document.querySelector('#stage canvas');return c?.dataset.renderQuality==='balanced'&&c.width>0&&c.width<=c.clientWidth+1&&c.height<=c.clientHeight+1})()"),file+' balanced drawing buffer');
    const layout=await evaluate("(()=>{const stage=document.querySelector('#stage').getBoundingClientRect(),camera=document.querySelector('.camera').getBoundingClientRect(),overlay=document.querySelector('.overlay').getBoundingClientRect();return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,stageHeight:stage.height,separate:overlay.bottom<=stage.top+1&&stage.bottom<=camera.top+1,buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0).map(b=>b.getBoundingClientRect().height),hidden:[...document.querySelectorAll('[hidden]')].every(e=>getComputedStyle(e).display==='none')}})()");
    assert.equal(layout.width,width,file+' viewport');assert.ok(layout.scroll<=width+1,file+' overflow: '+JSON.stringify(layout));
    assert.ok(layout.stageHeight>=279&&layout.separate,file+' nonoverlapping stage and controls: '+JSON.stringify(layout));

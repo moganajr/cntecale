@@ -3,6 +3,7 @@ import {attachImmersiveExam} from './immersiveExamClient.js';
 import {bindRoomDrag,createApparatusPreview} from './directManipulation.js';
 import {createChemistryNavigation} from './chemistryNavigationClient.js';
 import {createDemonstrator} from './roomAvatar.js';
+import {createRoomRenderPolicy} from './roomRenderPolicy.js';
 import {FLASK_PROFILE,visualLiquidProfile,visualMeniscusHeight} from './chemistrySpatialView.js';
 const $=id=>document.getElementById(id),examMode=new URLSearchParams(location.search).get('exam')==='1';
 let state=newDilutionRoom(),exam=null,view={model:null,canAct:false,guidance:false},sceneUpdate=()=>{};
@@ -39,7 +40,7 @@ render();
 async function buildScene(){
  const T=await import('../node_modules/three/build/three.module.js'),host=$('scene'),scene=new T.Scene();scene.background=new T.Color(0x102c40);
  const camera=new T.PerspectiveCamera(40,1,.1,100);camera.position.set(5,4.5,8);camera.lookAt(0,.8,0);
- const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.append(renderer.domElement);
+ const renderer=new T.WebGLRenderer({antialias:true});const renderPolicy=createRoomRenderPolicy(host);host.append(renderer.domElement);
  scene.add(new T.HemisphereLight(0xffffff,0x536678,2.4));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,6,4);scene.add(light);
  const mat=(color,extra={})=>new T.MeshStandardMaterial({color,...extra}),glass=mat(0xb9e8f1,{transparent:true,opacity:.35,side:T.DoubleSide,depthWrite:false});
  const mesh=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);scene.add(o);return o},box=(w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z);
@@ -72,9 +73,9 @@ async function buildScene(){
  const shelf=mat(0x617b8c);for(const y of [-.8,-.15,.5])box(.9,.08,.85,shelf,-4.25,y,-2.65);for(const x of [-4.66,-3.84])box(.06,1.55,.85,shelf,x,-.15,-2.65);
  navigation=createChemistryNavigation(T,scene,camera,host,renderer.domElement,{meniscusY:()=>.25+visualMeniscusHeight(state.volumeMl),meniscusX:1.4});
  const instructor=createDemonstrator(T,scene);instructor.root.position.set(0,-.9,-2);let frame=0,previous=0;
- function tick(ms){const dt=Math.min(.05,Math.max(0,(ms-previous)/1000));previous=ms;instructor.root.visible=allowed();if(instructor.root.visible)instructor.pose(ms/1000);navigation.tick(ms,dt);repaint();frame=requestAnimationFrame(tick)}
+ function tick(ms){const dt=Math.min(.05,Math.max(0,(ms-previous)/1000));previous=ms;instructor.root.visible=allowed();if(instructor.root.visible)instructor.pose(ms/1000);navigation.tick(ms,dt);if(renderPolicy.allowFrame(ms))repaint();frame=requestAnimationFrame(tick)}
  frame=requestAnimationFrame(tick);window.addEventListener('pagehide',()=>cancelAnimationFrame(frame),{once:true});
- function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();repaint()}
+ function resize(){const w=host.clientWidth,h=host.clientHeight;renderPolicy.resize(renderer,w,h);camera.aspect=w/h;camera.updateProjectionMatrix();repaint()}
  new ResizeObserver(resize).observe(host);
  sceneUpdate=s=>{pipetteFill.visible=s.aspiratedMl>0&&!s.transferred;pipetteFill.scale.y=Math.max(.02,s.aspiratedMl/50);fill.visible=s.transferred;if(shown!==s.volumeMl){shown=s.volumeMl;fill.geometry.dispose();fill.geometry=geometry(shown)}repaint()};
  resize();sceneUpdate(state);

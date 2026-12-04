@@ -3,6 +3,7 @@ import {roomPH} from './titrationRoomState.js';
 import {attachImmersiveExam} from './immersiveExamClient.js';
 import {createChemistryNavigation} from './chemistryNavigationClient.js';
 import {createDemonstrator} from './roomAvatar.js';
+import {createRoomRenderPolicy} from './roomRenderPolicy.js';
 const $=id=>document.getElementById(id),examMode=new URLSearchParams(location.search).get('exam')==='1';
 let state=newAdvancedTitration(),exam=null,view={model:null,canAct:false,guidance:false},sceneUpdate=()=>{},lastChart='';
 const allowed=()=>examMode?view.guidance:$('localMode').value==='guided'||$('localGuide').checked;
@@ -48,7 +49,7 @@ render();
 async function buildScene(){
  const T=await import('../node_modules/three/build/three.module.js'),host=$('scene'),scene=new T.Scene();scene.background=new T.Color(0x102c40);
  const camera=new T.PerspectiveCamera(40,1,.1,100);camera.position.set(5,4.5,8);camera.lookAt(0,.8,0);
- const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.append(renderer.domElement);
+ const renderer=new T.WebGLRenderer({antialias:true});const renderPolicy=createRoomRenderPolicy(host);host.append(renderer.domElement);
  scene.add(new T.HemisphereLight(0xffffff,0x536678,2.4));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,6,4);scene.add(light);
  const mat=(color,extra={})=>new T.MeshStandardMaterial({color,...extra}),glass=mat(0xb9e8f1,{transparent:true,opacity:.35,side:T.DoubleSide,depthWrite:false});
  const mesh=(p,g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o},box=(p,w,h,d,m,x,y,z)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z);
@@ -82,9 +83,9 @@ async function buildScene(){
  const shelf=mat(0x617b8c);for(const y of [-.8,-.15,.5])box(scene,.9,.08,.85,shelf,-4.25,y,-2.65);for(const x of [-4.66,-3.84])box(scene,.06,1.55,.85,shelf,x,-.15,-2.65);
  const nav=createChemistryNavigation(T,scene,camera,host,renderer.domElement,{meniscusY:()=>1+1.95-state.trial.delivered/50*1.8,meniscusX:1,eyeLabel:'Eye-level burette'});
  const instructor=createDemonstrator(T,scene);instructor.root.position.set(0,-.9,-2);let frame=0,previous=0;
- function tick(ms){const dt=Math.min(.05,Math.max(0,(ms-previous)/1000));previous=ms;instructor.root.visible=allowed();if(instructor.root.visible)instructor.pose(ms/1000);nav.tick(ms,dt);repaint();frame=requestAnimationFrame(tick)}
+ function tick(ms){const dt=Math.min(.05,Math.max(0,(ms-previous)/1000));previous=ms;instructor.root.visible=allowed();if(instructor.root.visible)instructor.pose(ms/1000);nav.tick(ms,dt);if(renderPolicy.allowFrame(ms))repaint();frame=requestAnimationFrame(tick)}
  frame=requestAnimationFrame(tick);window.addEventListener('pagehide',()=>cancelAnimationFrame(frame),{once:true});
- function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();repaint()}new ResizeObserver(resize).observe(host);
+ function resize(){const w=host.clientWidth,h=host.clientHeight;renderPolicy.resize(renderer,w,h);camera.aspect=w/h;camera.updateProjectionMatrix();repaint()}new ResizeObserver(resize).observe(host);
  sceneUpdate=s=>{const t=s.trial;for(const [id,o] of Object.entries(objects)){const pos=t[id]==='held'?[0,.4,1.0]:t[id]==='bench'?dock[id]:homes[id];o.position.set(...pos)}liquid.visible=!!t.sampleMl;solution.color.set(t.indicatorAdded&&ph()>8.2?0xe885b1:0x9ddce8);const remaining=t.filled?Math.max(0,1-t.delivered/50):0;fluid.visible=remaining>0;fluid.scale.y=Math.max(.001,remaining);fluid.position.y=.15+.9*remaining;marker.visible=remaining>0;marker.position.y=.15+1.8*remaining;valve.visible=t.burette==='bench';nav.setHolding(!!t.held);repaint()};
  resize();sceneUpdate(state);
 }
