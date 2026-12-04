@@ -73,4 +73,20 @@ try{
  await until(()=>evaluate("!document.querySelector('#analysis').hidden&&document.querySelector('#analysis').textContent.includes('energy balance residual')"),'approved analysis');
  const report=await api(exam+'/report',undefined,student);assert.equal(report.laboratory,'thermal');assert.equal(report.records[0].assessment.score,100);
  console.log('Water calorimetry browser passed: randomized assignment, real 3D thermometer drag and virtual energy control, measured timeline, calculation, 100/100 and faculty approval.');
+ // Verify actual layout and keyboard access on each shared chemistry page.
+ await page.call('Emulation.setDeviceMetricsOverride',{width:360,height:740,deviceScaleFactor:2,mobile:true});
+ await page.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ for(const file of ['general-chemistry-room.html','density-room.html','dilution-room.html','advanced-titration-room.html','thermal-room.html','practical-exam.html']){
+  await page.call('Page.navigate',{url:base+'/'+file});
+  await until(()=>evaluate("location.pathname.endsWith("+JSON.stringify(file)+")&&document.readyState==='complete'"),file+' mobile load');
+  if(file!=='practical-exam.html')await until(()=>evaluate("!!document.querySelector('#scene canvas')"),file+' 3D view');
+  const layout=await evaluate("({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0).map(b=>b.getBoundingClientRect().height),hidden:[...document.querySelectorAll('[hidden]')].every(e=>getComputedStyle(e).display==='none')})");
+  assert.equal(layout.width,360,file+' viewport');assert.ok(layout.scroll<=layout.width+1,file+' horizontal overflow: '+JSON.stringify(layout));
+  assert.ok(layout.buttons.length>0&&layout.buttons.every(h=>h>=43.9),file+' touch controls');assert.ok(layout.hidden,file+' hidden content');
+  await evaluate("document.querySelector('.skip-link').focus()");
+  await page.call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await page.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await until(()=>evaluate("document.activeElement.id==='main-content'"),file+' accessible skip target');
+  console.log('Mobile and keyboard checks passed: '+file);
+ }
 }finally{for(const ws of sockets)ws.close();browser.kill();server.kill()}

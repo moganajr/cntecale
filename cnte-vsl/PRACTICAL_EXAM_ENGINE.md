@@ -269,3 +269,15 @@ Automated tests cover all assignments, bounded input, energy conservation,
 calculation errors and uncertainty; browser tests demonstrate actual virtual
 thermometer placement, energy input, recorded trace, faculty approval and a
 100/100 server assessment. Recovery includes the thermal adapter.
+
+### Shared chemistry workbench accessibility (Phase 2D.1)
+
+All five chemistry practical pages and the examination dashboard share compact
+mobile spacing, responsive station layouts, visible keyboard focus, a keyboard
+skip link targeting the main controls, and minimum 44 CSS pixel mobile button
+heights. Native inputs and explicit apparatus buttons remain available alongside
+the 3D view. Hidden assessment content stays hidden; CSS transitions respect
+the reduced-motion preference. Browser regression tests use a touch-enabled
+360 CSS pixel viewport and check page width, visible button height, hidden
+content and keyboard activation of the skip link on all six pages. These checks
+are a baseline, not a full accessibility certification or physical device test.

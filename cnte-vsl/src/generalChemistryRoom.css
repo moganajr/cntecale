@@ -2,3 +2,24 @@
 .chemistry-navigation{margin-top:.65rem;padding:.7rem;border-color:#577386}.chemistry-view-buttons,.chemistry-walk-buttons{display:flex;flex-wrap:wrap;gap:.35rem}.chemistry-walk-buttons[hidden]{display:none}.chemistry-view-buttons button,.chemistry-walk-buttons button{width:auto;flex:1 1 auto;font-size:.9rem;min-height:44px;touch-action:none}.chemistry-view-buttons button[aria-pressed=true]{background:#24485c;border:2px solid #a9ebdb}.chemistry-walk-buttons p,#navigationStatus{margin:.35rem 0;color:#c9dce7;font-size:.85rem}#scene canvas:focus-visible{outline:3px solid #f5ca73;outline-offset:-3px}
 
 .mass-adjust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem}.mass-adjust button{font-size:.82rem;min-height:40px}#operationVisual,#measurementUncertainty{font-size:.9rem;color:#c9dce7}#measurementUncertainty{border:1px solid #577386;border-radius:6px;padding:.65rem}#measurementUncertainty[hidden]{display:none}
+/* Shared responsive and keyboard-accessible workbench controls. */
+main > section,main > aside{min-width:0;overflow-wrap:anywhere}
+button,input:not([type=checkbox]):not([type=radio]),select{max-width:100%;min-height:44px}
+input[type=checkbox],input[type=radio]{width:auto;min-width:20px;min-height:20px;vertical-align:middle;accent-color:#8fe0cf}
+label:has(input[type=checkbox]),label:has(input[type=radio]){min-height:44px;display:flex;align-items:center;gap:.55rem}
+[hidden]{display:none!important}
+a:focus-visible,summary:focus-visible{outline:3px solid #f5ca73;outline-offset:3px}
+.skip-link{position:absolute;left:.75rem;top:.5rem;z-index:1000;padding:.75rem;background:#102334;color:#fff;transform:translateY(-150%);border:2px solid #f5ca73;border-radius:6px}
+.skip-link:focus{transform:none}
+@media(max-width:600px){
+ header{padding:.75rem;gap:.5rem .85rem}
+ header a{display:inline-flex;align-items:center;min-height:44px}
+ header span{margin-left:0}
+ main{padding:.65rem;gap:.8rem}
+ section,aside{padding:.8rem}
+ fieldset{padding:.6rem}
+ #scene{height:clamp(240px,65vw,310px)}
+ .chemistry-view-buttons button,.chemistry-walk-buttons button{flex:1 1 42%}
+ .mass-adjust button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
