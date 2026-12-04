@@ -44,11 +44,16 @@ try{
  const waterLearner=await api(waterRoom+'/join',{name:'Water recovery learner',mode:'spatial'});
  await api(waterExam,{activity:'water',mode:'examination',durationMinutes:15,attemptLimit:1},waterTeacher);
  const waterAttempt=await api(waterExam+'/start',{},waterLearner);await api(waterExam+'/action',{actionId:'beaker'},waterLearner);await api(waterExam+'/action',{actionId:'water'},waterLearner);
+ const introTeacher=await api('/api/rooms',{name:'Intro recovery lecturer',mode:'spatial',spatialLab:'chemistry'}),introRoom='/api/rooms/'+introTeacher.room,introExam=introRoom+'/exam';
+ const introLearner=await api(introRoom+'/join',{name:'Intro recovery learner',mode:'spatial'});
+ await api(introExam,{activity:'chemistry',mode:'examination',durationMinutes:15,attemptLimit:1},introTeacher);
+ const introAttempt=await api(introExam+'/start',{},introLearner);await api(introExam+'/action',{actionId:'safety'},introLearner);
  await api(exam+'/action',{actionId:'ppe'},student);
  await api(exam+'/action',{actionId:'calibrate:50'},student);
  const saved=await readFile(store,'utf8');
  for(const identity of [lecturer,student,peer])assert.equal(saved.includes(identity.token),false);
  await stop();await start();
+ const recoveredIntro=await api(introExam,undefined,introLearner);assert.equal(recoveredIntro.laboratory,'chemistry');assert.equal(recoveredIntro.attempt.id,introAttempt.attempt.id);assert.equal(recoveredIntro.attempt.deadlineAt,introAttempt.attempt.deadlineAt);assert.equal(recoveredIntro.attempt.state.ppe,true);
  const recoveredWater=await api(waterExam,undefined,waterLearner);assert.equal(recoveredWater.laboratory,'water');assert.equal(recoveredWater.attempt.id,waterAttempt.attempt.id);assert.equal(recoveredWater.attempt.deadlineAt,waterAttempt.attempt.deadlineAt);assert.equal(recoveredWater.attempt.state.held,'beaker');assert.ok(recoveredWater.attempt.state.beakerMl>=0&&recoveredWater.attempt.state.beakerMl<=100);
  await api(waterExam+'/action',{actionId:'stop'},waterLearner);
  const recoveredThermal=await api(thermalExam,undefined,thermalLearner);assert.equal(recoveredThermal.laboratory,'thermal');assert.equal(recoveredThermal.attempt.id,thermalAttempt.attempt.id);assert.equal(recoveredThermal.attempt.state.ppe,true);

@@ -1,4 +1,5 @@
 import {newRoom,roomAssessment,advanceLiquid} from '../src/roomState.js';
+import {newTitrationRoom,titrationReport,advanceTitration} from '../src/titrationRoomState.js';
 import {newQuantitativeRoom,quantitativeAction,quantitativeAssessment} from '../src/generalChemistryClassroom.js';
 import {applySpatialAction,stopSpatialFlow} from '../src/spatialClassroomCore.js';
 import {DENSITY_SAMPLES,newDensityRoom,densityAction,densityAssessment} from '../src/densityPractical.js';
@@ -14,7 +15,18 @@ function advanceWaterExam(s,at){
  s.flowAt=at;let more=true;for(let left=elapsed;left>1e-8&&more;left-=1)more=advanceLiquid(s,s.flow,Math.min(1,left));
  if(!more)stopSpatialFlow(s);return true;
 }
+export const INTRO_TITRATION_ASSIGNMENTS=Object.freeze([Object.freeze({id:'intro-titration',prompt:'Complete the assigned introductory virtual titration trial and record your observed reading.'})]);
+export function introTitrationStudentState(s,reviewed=false){
+ const {ppe,flask,burette,sample,indicator,reference,held,sampleMl,filled,indicatorAdded,inspected,delivered,reading}=s;
+ return {ppe,flask,burette,sample,indicator,reference,held,sampleMl,filled,indicatorAdded,inspected,delivered,reading,flow:s.flow??null,spatialPose:s.spatialPose??null,records:s.records.map(r=>reviewed?{...r}:{initial:r.initial,observed:r.observed})};
+}
+function advanceIntroTitration(s,at){
+ if(!s.flow)return false;const elapsed=Math.max(0,Math.min(25,(at-s.flowAt)/1000));if(!elapsed)return false;
+ s.flowAt=at;let more=true;for(let left=elapsed;left>1e-8&&more;left-=.1)more=advanceTitration(s,Math.min(.1,left));
+ if(!more)stopSpatialFlow(s);return true;
+}
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ chemistry:Object.freeze({validate:a=>{if(a.id!=='intro-titration')throw Error('Unknown introductory titration assignment')},create:()=>newTitrationRoom(),action:(s,a,at)=>applySpatialAction('chemistry',s,a,at),advance:advanceIntroTitration,assess:titrationReport,finish:state=>stopSpatialFlow(state)}),
  'quantitative-chemistry':Object.freeze({
   validate:assignment=>{if(assignment.id!=='nacl-standard')throw Error('Unknown quantitative chemistry assignment')},
   create:()=>newQuantitativeRoom(),

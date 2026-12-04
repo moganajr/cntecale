@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {createPracticalExamEngine,DEFAULT_RUBRIC,PRACTICAL_MODES} from './practicalExamEngine.js';
-import {SPATIAL_EXAM_ADAPTERS,WATER_ASSIGNMENTS,waterStudentState} from './spatialExamAdapters.js';
+import {SPATIAL_EXAM_ADAPTERS,WATER_ASSIGNMENTS,waterStudentState,INTRO_TITRATION_ASSIGNMENTS,introTitrationStudentState} from './spatialExamAdapters.js';
 import {DENSITY_ASSIGNMENTS,densityStudentState} from '../src/densityPractical.js';
 import {DILUTION_ASSIGNMENTS,dilutionStudentState} from '../src/dilutionPractical.js';
 import {TITRATION_ASSIGNMENTS,advancedTitrationStudentState} from '../src/advancedTitration.js';
@@ -40,7 +40,7 @@ export function createLiveExamService({getRoom,clock=Date.now,roomLifetimeMs=4*6
   return learner?{role:'student',id:learner.id}:null;
  }
  function project(a){
-  const view={id:a.id,number:a.number,mode:a.mode,assignment:a.assignment,startedAt:a.startedAt,deadlineAt:a.deadlineAt,serverTime:clock(),status:a.status,submissionReason:a.submissionReason,state:a.lab==='density'?densityStudentState(a.state):a.lab==='dilution'?dilutionStudentState(a.state):a.lab==='advanced-titration'?advancedTitrationStudentState(a.state,a.mode!=='examination'||a.status==='reviewed'):a.lab==='thermal'?thermalStudentState(a.state):a.lab==='water'?waterStudentState(a.state,a.mode!=='examination'||a.status==='reviewed'):studentState(a.state)};
+  const view={id:a.id,number:a.number,mode:a.mode,assignment:a.assignment,startedAt:a.startedAt,deadlineAt:a.deadlineAt,serverTime:clock(),status:a.status,submissionReason:a.submissionReason,state:a.lab==='density'?densityStudentState(a.state):a.lab==='dilution'?dilutionStudentState(a.state):a.lab==='advanced-titration'?advancedTitrationStudentState(a.state,a.mode!=='examination'||a.status==='reviewed'):a.lab==='thermal'?thermalStudentState(a.state):a.lab==='water'?waterStudentState(a.state,a.mode!=='examination'||a.status==='reviewed'):a.lab==='chemistry'?introTitrationStudentState(a.state,a.mode!=='examination'||a.status==='reviewed'):studentState(a.state)};
   if(a.mode!=='examination')view.assessment=a.assessment;
   if(a.status==='reviewed'){view.assessment=a.assessment;view.review=a.review}
   return view;
@@ -67,7 +67,7 @@ export function createLiveExamService({getRoom,clock=Date.now,roomLifetimeMs=4*6
   if(!record){reply(res,404,{error:'Classroom unavailable'});return true}
   const actor=identity(record,req);
   if(!actor){reply(res,401,{error:'Classroom session required'});return true}
-  if(liveRoom&&(liveRoom.mode!=='spatial'||!['quantitative-chemistry','water'].includes(liveRoom.spatialLab))){reply(res,400,{error:'Examination pilot requires an eligible practical classroom'});return true}
+  if(liveRoom&&(liveRoom.mode!=='spatial'||!['quantitative-chemistry','water','chemistry'].includes(liveRoom.spatialLab))){reply(res,400,{error:'Examination pilot requires an eligible practical classroom'});return true}
   const send=(status,data)=>{checkpoint();reply(res,status,data);return true};
   try{
    if(fault)throw Error('Examination storage unavailable');
@@ -82,8 +82,8 @@ export function createLiveExamService({getRoom,clock=Date.now,roomLifetimeMs=4*6
    if(!operation){
     if(sessions.has(key))throw Error('An examination is already configured');
     if(!liveRoom)throw Error('Classroom unavailable');
-    const lab=b.activity??liveRoom.spatialLab;if(liveRoom.spatialLab==='water'?lab!=='water':!['quantitative-chemistry','density','dilution','advanced-titration','thermal'].includes(lab))throw Error('Unsupported practical for this classroom');
-    const config=engine.register({id:key,lab,mode:b.mode,durationMinutes:b.durationMinutes,attemptLimit:b.attemptLimit,assignments:lab==='density'?DENSITY_ASSIGNMENTS:lab==='dilution'?DILUTION_ASSIGNMENTS:lab==='advanced-titration'?TITRATION_ASSIGNMENTS:lab==='thermal'?THERMAL_ASSIGNMENTS:lab==='water'?WATER_ASSIGNMENTS:[assignment],rubric:DEFAULT_RUBRIC});
+    const lab=b.activity??liveRoom.spatialLab;if(['water','chemistry'].includes(liveRoom.spatialLab)?lab!==liveRoom.spatialLab:!['quantitative-chemistry','density','dilution','advanced-titration','thermal'].includes(lab))throw Error('Unsupported practical for this classroom');
+    const config=engine.register({id:key,lab,mode:b.mode,durationMinutes:b.durationMinutes,attemptLimit:b.attemptLimit,assignments:lab==='density'?DENSITY_ASSIGNMENTS:lab==='dilution'?DILUTION_ASSIGNMENTS:lab==='advanced-titration'?TITRATION_ASSIGNMENTS:lab==='thermal'?THERMAL_ASSIGNMENTS:lab==='water'?WATER_ASSIGNMENTS:lab==='chemistry'?INTRO_TITRATION_ASSIGNMENTS:[assignment],rubric:DEFAULT_RUBRIC});
     const created={config,room:roomRecord(liveRoom),attempts:new Map(),extra:new Map()};sessions.set(key,created);dirty=true;return send(201,teacherView(created));
    }
    if(!session)throw Error('Lecturer must configure an examination first');

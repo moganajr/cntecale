@@ -424,3 +424,26 @@ mobile attempt through its visible controls, reloads and resumes an
 attempt, measures and records the virtual water, cleans up the apparatus,
 submits, and checks faculty approval and the report. Persistent-service
 recovery includes the water adapter.
+
+### Introductory titration practical examination (Phase 2F.2)
+
+The existing introductory chemistry classroom can configure a separate,
+server-controlled examination for its existing virtual titration model.
+The assignment is fixed; the model and scoring rules remain unchanged.
+The server advances simulated dispensing from elapsed server time, stops
+flow on submission, and clamps progression to the original deadline,
+including restored attempts. The student projection includes observable
+state but omits the assessment verdict, endpoint correctness and event
+history until review.
+
+The immersive room uses the existing faculty-configured exam transport,
+with a dedicated stop-flow control and suppression of instructional
+guidance, corrective progress, local reset and portfolio export during
+formal attempts. Students can reload and resume their original attempt.
+The faculty dashboard continues to control approvals and report export.
+
+Model tests cover complete simulated scoring, restricted projection,
+approval and restored deadline flow cutoff. Browser tests exercise the
+mobile examination controls, reload, server-timed dispensing and
+restricted observations, using the companion model tests for exhaustive
+setup coverage. Persistent recovery includes the introductory adapter.
