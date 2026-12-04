@@ -96,7 +96,7 @@ try{
   if(mode==='guided'){
    assert.ok(await evaluate("document.querySelector('#guide').textContent.length>0"));
    await evaluate("document.querySelector('[data-action=ppe]').click()");await until(async()=> (await api(path+'/exam',undefined,identity)).attempt.state.ppe,'guided preparation');
-   await until(()=>evaluate("!document.querySelector('[data-action=ppe]').disabled"),'guided apparatus ready');
+   await until(()=>evaluate("!!document.querySelector('#scene canvas')&&!!document.querySelector('#navigationStatus')&&!document.querySelector('[data-action=ppe]').disabled"),'guided apparatus ready');
    const stored=await point(-4.43,.66,-2.65),bench=await point(-2,.75,0);
    await mouse('mouseMoved',stored);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('Stored reference mass')"),'storage hover');
    await mouse('mousePressed',stored,1);await mouse('mouseMoved',{x:(stored.x+bench.x)/2,y:(stored.y+bench.y)/2},1);await mouse('mouseMoved',bench,1);await mouse('mouseReleased',bench);

@@ -200,3 +200,26 @@ proctoring or locked examination environment.
 The automated tests cover all three sample variants, a calculation error,
 formal adapter selection, browser apparatus click/drag, eye-level view, faculty
 approval and approved export; recovery also restores the new density attempt.
+
+## Phase 2C.2 — Standard solution dilution practical
+
+The dilution adapter adds three benign virtual sodium chloride assignments.
+Students calculate the planned aliquot, select and prepare a virtual pipette,
+measure and transfer the aliquot, incrementally deliver virtual solvent,
+verify the final meniscus, mix and record the concentration. The model uses
+ideal conservation of solute and assumes complete transfer. The assessment
+separately checks planning, actual aliquot, final volume and calculation.
+
+The dedicated workbench reuses the immersive navigation, avatar, neutral
+formal drag preview and geometry-based flask visual. Pipette drag-to-flask
+interactions and accessible controls invoke the same server actions. The
+uncertainty analysis uses illustrative independent pipette and flask standard
+uncertainties (0.1 mL and 0.5 mL); stock uncertainty is not represented.
+Guided or reviewed work may see the analysis; active formal exams do not.
+
+The existing classroom examination configuration now offers dilution as an
+activity. It reuses durable attempts, deadlines, faculty review and approved
+exports. Model tests cover all three assignments, incorrect aliquot and
+volume gates; browser tests cover actual drag transfer, incremental delivery,
+review and the 100/100 server result. Recovery includes the dilution adapter.
+This is a simulation pilot, not certified laboratory metrology or proctoring.

@@ -27,6 +27,6 @@ for(const [kind,build] of exteriorCases){const g=new T.Group(),active=new T.Mesh
 console.log('Chemistry, gear and clean-water exterior detailing preserves original interaction targets.');
 for(const page of ['room','titration-room','physics-room','plant-room','gear-room','irrigation-room'])assert.match(readFileSync(new URL('../'+page+'.html',import.meta.url),'utf8'),/VISUAL PREVIEW R2/);
 const worker=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-assert.match(worker,/cnte-vsl-density-practical-r14/);
-for(const asset of ['practical-exam.html','src/practicalExam.js','src/immersiveExamClient.js','src/chemistrySpatialView.js','src/chemistryNavigationClient.js','src/chemistryPresentation.js','src/chemistrySound.js','density-room.html','src/densityPractical.js','src/densityRoom.js','general-chemistry-room.html','src/generalChemistryRoom.js','src/generalChemistryVolume.js','src/generalChemistryClassroom.js'])assert.ok(worker.includes("'./"+asset+"'"));
+assert.match(worker,/cnte-vsl-dilution-practical-r15/);
+for(const asset of ['practical-exam.html','src/practicalExam.js','src/immersiveExamClient.js','src/chemistrySpatialView.js','src/chemistryNavigationClient.js','src/chemistryPresentation.js','src/chemistrySound.js','dilution-room.html','src/dilutionPractical.js','src/dilutionRoom.js','density-room.html','src/densityPractical.js','src/densityRoom.js','general-chemistry-room.html','src/generalChemistryRoom.js','src/generalChemistryVolume.js','src/generalChemistryClassroom.js'])assert.ok(worker.includes("'./"+asset+"'"));
 console.log('Visible preview release label and cache revision verified for all six rooms.');

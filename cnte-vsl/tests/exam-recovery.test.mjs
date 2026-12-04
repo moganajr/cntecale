@@ -28,11 +28,16 @@ try{
  const densityLearner=await api(densityRoom+'/join',{name:'Density recovery learner',mode:'spatial'});
  await api(densityExam,{activity:'density',mode:'examination',durationMinutes:15,attemptLimit:1},densityTeacher);
  const densityAttempt=await api(densityExam+'/start',{},densityLearner);await api(densityExam+'/action',{actionId:'ppe'},densityLearner);
+ const dilutionTeacher=await api('/api/rooms',{name:'Dilution recovery lecturer',mode:'spatial',spatialLab:'quantitative-chemistry'}),dilutionRoom='/api/rooms/'+dilutionTeacher.room,dilutionExam=dilutionRoom+'/exam';
+ const dilutionLearner=await api(dilutionRoom+'/join',{name:'Dilution recovery learner',mode:'spatial'});
+ await api(dilutionExam,{activity:'dilution',mode:'examination',durationMinutes:15,attemptLimit:1},dilutionTeacher);
+ const dilutionAttempt=await api(dilutionExam+'/start',{},dilutionLearner);await api(dilutionExam+'/action',{actionId:'ppe'},dilutionLearner);
  await api(exam+'/action',{actionId:'ppe'},student);
  await api(exam+'/action',{actionId:'calibrate:50'},student);
  const saved=await readFile(store,'utf8');
  for(const identity of [lecturer,student,peer])assert.equal(saved.includes(identity.token),false);
  await stop();await start();
+ const recoveredDilution=await api(dilutionExam,undefined,dilutionLearner);assert.equal(recoveredDilution.laboratory,'dilution');assert.equal(recoveredDilution.attempt.id,dilutionAttempt.attempt.id);assert.equal(recoveredDilution.attempt.state.ppe,true);
  const recoveredDensity=await api(densityExam,undefined,densityLearner);assert.equal(recoveredDensity.laboratory,'density');assert.equal(recoveredDensity.attempt.id,densityAttempt.attempt.id);assert.equal(recoveredDensity.attempt.state.ppe,true);
  const recovered=await api(exam,undefined,student);
  assert.equal(recovered.persistent,true);assert.equal(recovered.attempt.id,initial.attempt.id);assert.equal(recovered.attempt.deadlineAt,initial.attempt.deadlineAt);

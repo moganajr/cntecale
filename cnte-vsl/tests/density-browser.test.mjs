@@ -44,8 +44,10 @@ try{
  const ppe=await point(-2.85,.47,1.05);await mouse('mouseMoved',ppe);try{await until(()=>evaluate("document.querySelector('#scene').innerText.includes('PPE station')"),'PPE hover')}catch(e){console.log('PPE pointer diagnostic',ppe,await evaluate("document.querySelector('#scene').innerText+' | '+document.elementFromPoint("+ppe.x+","+ppe.y+")?.tagName"));throw e}await mouse('mousePressed',ppe,1);await mouse('mouseReleased',ppe);
  await until(async()=> (await api(exam,undefined,student)).attempt.state.ppe,'canvas PPE');
  await until(()=>evaluate("!document.querySelector('[data-act=ppe]').disabled"),'ready');
- const reference=await point(-2.4,.38,.75),pan=await point(-1.75,.75,0);await mouse('mouseMoved',reference);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('Reference mass')"),'reference hover');
- await mouse('mousePressed',reference,1);await mouse('mouseMoved',{x:(reference.x+pan.x)/2,y:(reference.y+pan.y)/2},1);await mouse('mouseMoved',pan,1);await mouse('mouseReleased',pan);
+ for(let retry=0;retry<3;retry++){const reference=await point(-2.4,.38,.75),pan=await point(-1.75,.75,0);await mouse('mouseMoved',reference);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('Reference mass')"),'reference hover');
+  await mouse('mousePressed',reference,1);await sleep(80);await mouse('mouseMoved',{x:(reference.x+pan.x)/2,y:(reference.y+pan.y)/2},1);await mouse('mouseMoved',pan,1);await sleep(80);await mouse('mouseReleased',pan);
+  await sleep(300);if((await api(exam,undefined,student)).attempt.state.calibrated)break;
+ }
  await until(async()=> (await api(exam,undefined,student)).attempt.state.calibrated,'canvas reference drag');
  async function step(id,done,setup=''){await until(()=>evaluate("!document.querySelector('[data-act=ppe]').disabled"),'controls ready');await evaluate(setup+"document.querySelector('[data-act="+id+"]').click()");await until(async()=>done((await api(exam,undefined,student)).attempt.state),id)}
  await step('container',s=>s.container);await step('tare',s=>s.tared);await step('collect',s=>s.collected);await step('weigh',s=>s.weighed);
