@@ -114,6 +114,20 @@ try{
    await page.call('Page.navigate',{url:base+'/'+file});
    await until(()=>evaluate("location.pathname.endsWith('/"+file+"')&&document.readyState==='complete'&&!!document.querySelector('#stage canvas')"),file+' mobile 3D view');
    await until(()=>evaluate("(()=>{const c=document.querySelector('#stage canvas');return c?.dataset.renderQuality==='balanced'&&c.width>0&&c.width<=c.clientWidth+1&&c.height<=c.clientHeight+1})()"),file+' balanced drawing buffer');
+   await until(()=>evaluate("!document.querySelector('#profCepres').hidden&&document.querySelector('#profCepres h3').textContent.length>0&&document.querySelector('#profCepres ul').children.length>0"),file+' instructor and competencies');
+   if(width===360){
+    const evidence="JSON.stringify([document.querySelector('#notebook')?.textContent,[...document.querySelectorAll('#steps li')].map(li=>[li.textContent,li.className])])";
+    const before=await evaluate(evidence),selector=['room.html','titration-room.html','plant-room.html'].includes(file)?'#overview':'#inspect';
+    await evaluate("window.profViewCount=0;document.querySelector("+JSON.stringify(selector)+").addEventListener('click',()=>window.profViewCount++);document.querySelector('#profCepres button').click()");
+    assert.equal(await evaluate('window.profViewCount'),1,file+' camera-only demonstration');
+    assert.equal(await evaluate(evidence),before,file+' demonstration never changes practice evidence');
+    assert.ok(await evaluate("document.querySelector('#profCepres [role=status]').textContent.includes('no practical action')"));
+    if(file==='room.html'){
+     await evaluate("[...document.querySelectorAll('#access button')].find(b=>b.textContent==='Collect cylinder').click()");
+     await until(()=>evaluate("document.querySelector('#profCepres').textContent.includes('1 of 6 competency indicators')"),'water practice competency update');
+    }
+    console.log('Prof. CEPRES teaching checks passed: '+file);
+   }
    const layout=await evaluate("(()=>{const stage=document.querySelector('#stage').getBoundingClientRect(),camera=document.querySelector('.camera').getBoundingClientRect(),overlay=document.querySelector('.overlay').getBoundingClientRect();return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,stageHeight:stage.height,separate:overlay.bottom<=stage.top+1&&stage.bottom<=camera.top+1,buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0).map(b=>b.getBoundingClientRect().height),hidden:[...document.querySelectorAll('[hidden]')].every(e=>getComputedStyle(e).display==='none')}})()");
    assert.equal(layout.width,width,file+' viewport');assert.ok(layout.scroll<=width+1,file+' overflow: '+JSON.stringify(layout));
    assert.ok(layout.stageHeight>=279&&layout.separate,file+' nonoverlapping stage and controls: '+JSON.stringify(layout));
@@ -125,4 +139,14 @@ try{
    console.log('Immersive mobile checks passed: '+file+' at '+width+' CSS pixels');
   }
  }
+ for(const [scenario,title,count] of [['medical','Inert equipment orientation',4],['tvet','Spatial relationships',3]]){
+  await page.call('Page.navigate',{url:base+'/training-room.html?scenario='+scenario});
+  await until(()=>evaluate("location.search.includes("+JSON.stringify(scenario)+")&&document.querySelector('#profCepres h3')?.textContent==="+JSON.stringify(title)+"&&document.querySelector('#stage canvas')?.dataset.renderQuality==='balanced'"),scenario+' training instructor');
+  assert.equal(await evaluate("document.querySelector('#profCepres ul').children.length"),count);
+  console.log('Prof. CEPRES teaching checks passed: training '+scenario);
+ }
+ await page.call('Page.navigate',{url:base+'/room.html?exam=1'});
+ await until(()=>evaluate("location.pathname.endsWith('/room.html')&&location.search==='?exam=1'&&!!document.querySelector('#stage canvas')"),'legacy exam marker guard');
+ assert.equal(await evaluate("document.querySelector('#profCepres').hidden&&!document.querySelector('#profCepres h3').textContent&&document.querySelector('#profCepres button').disabled"),true);
+ console.log('Legacy practice instructor suppressed by examination marker.');
 }finally{for(const ws of sockets)ws.close();browser.kill();server.kill()}

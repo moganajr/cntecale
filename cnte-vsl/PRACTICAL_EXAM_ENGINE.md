@@ -329,3 +329,21 @@ panel and disable the demonstration action. Tests cover all five lesson
 cards, mobile demonstrations, unchanged notebook evidence, competency
 progress and guided/independent/formal visibility. The server remains the
 authority for examination actions and scores.
+
+### Prof. CEPRES across immersive rooms (Phase 2E.2)
+
+The seven remaining rooms now share the instructor panel, using their existing
+rubric or competency report rather than adding assessment rules. The Applied
+Skills Studio has separate teaching cards for synthetic engineering, inert
+medical equipment orientation and TVET alignment. Across twelve room pages
+there are fourteen activity-specific cards.
+
+The clean-water, introductory titration and plant microscopy demonstrations
+select the room overview, because the existing inspection control can affect
+practical evidence. The other four rooms use their camera-only close-up
+controls. Browser checks verify the selected camera button is invoked, the
+practice notebook and completed steps remain unchanged, and actual practice
+can update competency indicators. These legacy rooms do not implement the
+formal examination transport; the instructor additionally hides and clears
+its content if an examination query marker is present. This defensive marker
+does not turn legacy practice into a formal examination.

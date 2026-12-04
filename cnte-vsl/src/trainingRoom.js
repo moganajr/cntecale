@@ -1,5 +1,6 @@
 import * as T from '../node_modules/three/build/three.module.js';
 import {createRoomRenderPolicy} from './roomRenderPolicy.js';
+import {attachProfCepres} from './profCepres.js';
 import {TRAINING_SCENARIOS,MEDICAL_PARTS,newTrainingRoom,trainingAction,trainingProgress,trainingReport,alignmentStatus,encodeTrainingAction,projectTrainingDrag,HANDLING_ITEMS,newHandlingInventory,advanceHandling,handlingReplay} from './trainingRoomState.js';
 import {createTrainingAsset} from './trainingAssets.js';
 import {createLabMaterials,decorateLaboratory,detailStation,attachRoomPresentation} from './labPresentation.js';
@@ -8,11 +9,12 @@ import {planRoomRoute,ROOM_OBSTACLES} from './roomNavigation.js';
 import {bindRoomDrag} from './directManipulation.js';
 import {attachSpatialClassroom} from './spatialClassroomClient.js';
 const $=id=>document.getElementById(id),s=newTrainingRoom(new URLSearchParams(location.search).get('scenario')),attempt=crypto.randomUUID(),config=TRAINING_SCENARIOS[s.scenario];
+const instructorPanel=attachProfCepres({laboratory:'training-'+s.scenario,guide:document.getElementById('coach'),isAllowed:()=>!new URLSearchParams(location.search).has('exam'),demonstrationSelector:'#inspect',stageSelector:'#stage',demonstrationLabel:'Show virtual instrument close-up'});
 $('scenario').value=s.scenario;$('scenario').onchange=()=>location.href='./training-room.html?scenario='+encodeURIComponent($('scenario').value);$('title').textContent=config.title;$('description').textContent=config.description;
 let asset=null,preview=null,live=null,cancelDrag=()=>{},gestureSignal=0,lastEventSignature='',syncHandling=()=>{},viewContext=null;
 const canAct=()=>!live||live.canAct();
 function cueDemonstrator(){gestureSignal++;}
-function refresh(message){const progress=trainingProgress(s),report=trainingReport(s);$('coach').textContent=message||'Select the virtual equipment.';$('steps').replaceChildren(...config.steps.map((name,i)=>{const li=document.createElement('li');li.textContent=name;if(progress[i])li.className='done';return li}));$('notebook').textContent=s.scenario==='engineering'?s.measurements.map(r=>'Workpiece '+(r.sample+1)+': '+r.reading+' '+r.units).join(' · ')||'No observations recorded.':s.scenario==='medical'?s.identified.map(p=>'Identified '+p).join(' · ')||'No observations recorded.':s.fit?'Virtual fit confirmed.':'No confirmed fit.';
+function refresh(message){const progress=trainingProgress(s),report=trainingReport(s);instructorPanel.update(report);$('coach').textContent=message||'Select the virtual equipment.';$('steps').replaceChildren(...config.steps.map((name,i)=>{const li=document.createElement('li');li.textContent=name;if(progress[i])li.className='done';return li}));$('notebook').textContent=s.scenario==='engineering'?s.measurements.map(r=>'Workpiece '+(r.sample+1)+': '+r.reading+' '+r.units).join(' · ')||'No observations recorded.':s.scenario==='medical'?s.identified.map(p=>'Identified '+p).join(' · ')||'No observations recorded.':s.fit?'Virtual fit confirmed.':'No confirmed fit.';
  if(s.scenario==='engineering'){$('measurement').textContent='Workpiece '+(s.sample+1)+' · Gauge '+s.opening+' synthetic units';$('instruction').textContent='Drag the movable jaw until it matches the workpiece, then record.';if($('gauge'))$('gauge').value=s.opening;}
  else if(s.scenario==='medical'){$('measurement').textContent=report.passed?'Orientation completed':'Identify: '+MEDICAL_PARTS[s.identified.length];$('instruction').textContent='Select the requested exterior section of the inert model.';}
  else{const a=alignmentStatus(s);$('measurement').textContent=s.fit?'Aligned · Fit confirmed':a.aligned?'Aligned · Ready to confirm':'Component awaiting alignment';$('instruction').textContent='Drag the component to the fixture. Rotate using the mouse wheel over the component or the accessible controls.';}
