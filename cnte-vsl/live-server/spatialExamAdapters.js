@@ -38,7 +38,19 @@ export const GEAR_ASSIGNMENTS=Object.freeze([
  Object.freeze({id:'gear-fault',prompt:'Complete the virtual fault challenge and compare observations.'})
 ]);
 export function gearStudentState(s){const {items,held,safe,running,inputSteps,outputSteps,faultMode,precisionMode,alignment,fitAttempts,inspected,diagnosed,records,notes,spatialPose}=s;return {items,held,safe,running,inputSteps,outputSteps,faultMode,precisionMode,alignment,fitAttempts,inspected,diagnosed,records,notes,spatialPose};}
+import {newIrrigationRoom,irrigationAction,irrigationReport,advanceIrrigation} from '../src/irrigationRoomState.js';
+export const IRRIGATION_ASSIGNMENTS=Object.freeze([
+ Object.freeze({id:'irrigation-comparison',prompt:'Compare the two assigned virtual clean-water flow settings and interpret the measurements.'}),
+ Object.freeze({id:'irrigation-restriction',prompt:'Investigate the virtual clean-water restriction and compare recorded observations.'})
+]);
+export function irrigationStudentState(s){const {items,held,safe,faultMode,inspected,diagnosed,level,flow,elapsed,volume,trial,records,notes,spatialPose}=s;return {items,held,safe,faultMode,inspected,diagnosed,level,flow,elapsed,volume,trial,records,notes,spatialPose};}
+function advanceIrrigationExam(s,at){
+ if(!s.flow)return false;const elapsed=Math.max(0,Math.min(5,(at-s.flowAt)/1000));if(!elapsed)return false;
+ s.flowAt=at;let more=true;for(let left=elapsed;left>1e-8&&more;left-=1)more=advanceIrrigation(s,Math.min(1,left));
+ if(!more)stopSpatialFlow(s);return true;
+}
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ irrigation:Object.freeze({validate:a=>{if(!IRRIGATION_ASSIGNMENTS.some(x=>x.id===a.id))throw Error('Unknown irrigation assignment')},create:a=>{const s=newIrrigationRoom();if(a.id==='irrigation-restriction')irrigationAction(s,'fault');return s;},action:(s,a,at,mode)=>{if(a.id==='fault')throw Error('The assigned virtual challenge is fixed');try{const result=applySpatialAction('irrigation',s,a,at,mode);if(a.id==='start')s.flowAt=at;return result}catch(e){if(mode==='examination'&&a.id!=='notes')throw Error('Virtual action unavailable in the current state');throw e;}},advance:advanceIrrigationExam,assess:irrigationReport,finish:s=>stopSpatialFlow(s)}),
  engineering:Object.freeze({validate:a=>{if(!GEAR_ASSIGNMENTS.some(x=>x.id===a.id))throw Error('Unknown mechanical assignment')},create:a=>{const s=newGearRoom();if(a.id==='gear-precision')gearRoomAction(s,'precision');if(a.id==='gear-fault')gearRoomAction(s,'fault');return s;},action:(s,a,at,mode)=>{if(['fault','precision'].includes(a.id))throw Error('The assigned virtual challenge is fixed');try{return applySpatialAction('engineering',s,a,at,mode)}catch(e){if(mode==='examination'&&a.id!=='notes')throw Error('Virtual action unavailable in the current state');throw e;}},assess:gearRoomReport}),
  plant:Object.freeze({validate:a=>{if(a.id!=='prepared-plant-observations')throw Error('Unknown plant assignment')},create:()=>newPlantRoom(),action:(s,a,at,mode)=>applySpatialAction('plant',s,a,at,mode),assess:plantRoomReport}),
  physics:Object.freeze({validate:a=>{if(a.id!=='physics-circuits')throw Error('Unknown physics assignment')},create:()=>newPhysicsRoom(),action:(s,a,at)=>applySpatialAction('physics',s,a,at),assess:physicsRoomReport}),

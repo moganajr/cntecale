@@ -514,3 +514,13 @@ exercises a server-selected assignment, mobile controls, observations,
 notes, reload and faculty approval; persistent recovery retains the
 assigned challenge, original deadline and interpretation. This is
 simulation only, not real machinery servicing or safety certification.
+
+### Agricultural water-flow examination (Phase 2F.6)
+
+- Configure an irrigation spatial classroom through the practical examination dashboard.
+- The server selects either a two-setting comparison or a simulated restriction investigation. The assigned mode cannot be changed during an attempt.
+- The existing immersive clean-water bench supports guided, independent and formal modes; formal mode suppresses instructional hints, scores, corrective drop feedback and local export/reset.
+- Five-second virtual trials advance from server time, with bounded advancement, automatic flow closure, duplicate-record prevention and observations retained across reloads.
+- Interpretation is saved explicitly to the attempt; unsaved changes block submission in the immersive room. Faculty review and approved reports use the authoritative server assessment.
+- Recovery preserves the original assignment, deadline, recorded state and interpretation. The trainer is a synthetic illustration; its rates are not field irrigation specifications or certification.
+- Model acceptance covers both assignments at 100/100, timed flow, restricted feedback, fixed assignment, note bounds and locked review. Browser acceptance exercises the randomly assigned workflow, mobile controls, reload and approved report.
