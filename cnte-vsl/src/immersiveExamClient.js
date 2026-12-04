@@ -1,5 +1,5 @@
 // Immersive examination transport. The server remains the authority for every action.
-export function attachImmersiveExam({onState,onView,onMessage,laboratory='quantitative-chemistry'}){
+export function attachImmersiveExam({onState,onView,onMessage,laboratory='quantitative-chemistry',classroomLab='quantitative-chemistry',hostId='scene',pollMs=2000}){
  const $=id=>document.getElementById(id),panel=document.createElement('section');
  panel.className='exam-panel';panel.setAttribute('aria-label','Examination controls');
  const heading=document.createElement('h2');heading.textContent='Immersive practical';
@@ -10,10 +10,10 @@ export function attachImmersiveExam({onState,onView,onMessage,laboratory='quanti
  const start=button('Start practical',()=>request('start',{})),submit=button('Submit and lock',()=>{if(confirm('Submit and lock this practical?'))request('submit',{})});
  start.disabled=submit.disabled=true;
  const link=document.createElement('a');link.href='practical-exam.html';link.textContent='Examination dashboard and approved reports';
- panel.append(heading,status,timer,guidance,start,submit,link);$('scene').before(panel);
+ panel.append(heading,status,timer,guidance,start,submit,link);$(hostId).before(panel);
  let identity;try{identity=JSON.parse(sessionStorage.getItem('cnte-vsl-spatial-session')||'null')}catch{}
  let model=null,busy=false,connected=false,serverAt=0,receivedAt=0,lastState='',closed=false,activeOperation=null,queued=null;
- const valid=identity?.role==='student'&&identity.spatialLab==='quantitative-chemistry'&&typeof identity.token==='string'&&/^[A-F0-9]{8}$/.test(identity.room);
+ const valid=identity?.role==='student'&&identity.spatialLab===classroomLab&&typeof identity.token==='string'&&/^[A-F0-9]{8}$/.test(identity.room);
  const base=valid?'/api/rooms/'+identity.room+'/exam':'';
  const setText=(el,text)=>{if(el.textContent!==text)el.textContent=text};
  const current=()=>model?.attempt;
@@ -23,7 +23,7 @@ export function attachImmersiveExam({onState,onView,onMessage,laboratory='quanti
  function refresh(){
   const a=current(),remaining=seconds(),active=a?.status==='active';
   setText(heading,'Immersive practical'+(model?.mode?' · '+model.mode:''));
-  setText(status,!valid?'Join a quantitative chemistry classroom as a student before opening this room.':!connected?'Disconnected or awaiting examination service':model?.configured===false?'Waiting for lecturer configuration':a?'Attempt '+a.number+' · '+a.status:'Ready to start');
+  setText(status,!valid?'Join the matching practical classroom as a student before opening this room.':!connected?'Disconnected or awaiting examination service':model?.configured===false?'Waiting for lecturer configuration':a?'Attempt '+a.number+' · '+a.status:'Ready to start');
   setText(timer,active?(remaining===null?'Untimed practical':'Remaining: '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')):a?'Attempt locked':'');
   start.hidden=active;start.disabled=!connected||busy||!model?.mode||(a&&model.attemptLimit!==null&&a.number>=model.attemptLimit);
   submit.disabled=!canAct();guidance.hidden=model?.mode!=='independent';
@@ -48,7 +48,7 @@ export function attachImmersiveExam({onState,onView,onMessage,laboratory='quanti
   finally{busy=false;activeOperation=null;const next=queued;queued=null;refresh();if(next&&canAct()&&!closed)request(next.operation,next.body)}
  }
  toggle.onchange=refresh;
- if(valid){const polling=setInterval(()=>request(),2000),countdown=setInterval(refresh,250);window.addEventListener('pagehide',()=>{closed=true;clearInterval(polling);clearInterval(countdown)},{once:true});queueMicrotask(()=>request())}
- else{status.textContent='Join a quantitative chemistry classroom as a student before opening this room.';queueMicrotask(refresh)}
- return {canAct,allowsGuidance,isPersonal:()=>false,send:actionId=>{if(!canAct()){onMessage('Practical is not active or is awaiting server confirmation.');return false}request('action',{actionId});return true}};
+ if(valid){const polling=setInterval(()=>request(),pollMs),countdown=setInterval(refresh,250);window.addEventListener('pagehide',()=>{closed=true;clearInterval(polling);clearInterval(countdown)},{once:true});queueMicrotask(()=>request())}
+ else{status.textContent='Join the matching practical classroom as a student before opening this room.';queueMicrotask(refresh)}
+ return {canAct,allowsGuidance,readOnly:()=>false,isPersonal:()=>false,send:actionId=>{if(!canAct()){onMessage('Practical is not active or is awaiting server confirmation.');return false}request('action',{actionId});return true}};
 }

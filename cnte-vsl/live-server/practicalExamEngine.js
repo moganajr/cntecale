@@ -78,7 +78,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
   a.state=state;a.assessment=assessment;a.status='submitted';a.submittedAt=at;a.submissionReason=reason;
   event(a,'submitted',at,{reason});revision++;
  }
- function expire(a,at){if(a.status==='active'&&a.deadlineAt!==null&&at>=a.deadlineAt)finalize(a,a.deadlineAt,'expired')}
+ function expire(a,at){if(a.status!=='active')return;const adapter=adapters[a.lab];if(adapter.advance){const next=copy(a.state);if(adapter.advance(next,a.deadlineAt===null?at:Math.min(at,a.deadlineAt))){a.state=next;revision++}}if(a.deadlineAt!==null&&at>=a.deadlineAt)finalize(a,a.deadlineAt,'expired')}
  function active(key){const a=attempt(key),at=now();expire(a,at);if(a.status!=='active')throw Error('Attempt is locked');return [a,at]}
  function perform(key,action){
   const [a,at]=active(key),next=copy(a.state);

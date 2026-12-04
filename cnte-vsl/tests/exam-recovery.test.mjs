@@ -40,11 +40,17 @@ try{
  const thermalLearner=await api(thermalRoom+'/join',{name:'Thermal recovery learner',mode:'spatial'});
  await api(thermalExam,{activity:'thermal',mode:'examination',durationMinutes:15,attemptLimit:1},thermalTeacher);
  const thermalAttempt=await api(thermalExam+'/start',{},thermalLearner);await api(thermalExam+'/action',{actionId:'ppe'},thermalLearner);
+ const waterTeacher=await api('/api/rooms',{name:'Water recovery lecturer',mode:'spatial',spatialLab:'water'}),waterRoom='/api/rooms/'+waterTeacher.room,waterExam=waterRoom+'/exam';
+ const waterLearner=await api(waterRoom+'/join',{name:'Water recovery learner',mode:'spatial'});
+ await api(waterExam,{activity:'water',mode:'examination',durationMinutes:15,attemptLimit:1},waterTeacher);
+ const waterAttempt=await api(waterExam+'/start',{},waterLearner);await api(waterExam+'/action',{actionId:'beaker'},waterLearner);await api(waterExam+'/action',{actionId:'water'},waterLearner);
  await api(exam+'/action',{actionId:'ppe'},student);
  await api(exam+'/action',{actionId:'calibrate:50'},student);
  const saved=await readFile(store,'utf8');
  for(const identity of [lecturer,student,peer])assert.equal(saved.includes(identity.token),false);
  await stop();await start();
+ const recoveredWater=await api(waterExam,undefined,waterLearner);assert.equal(recoveredWater.laboratory,'water');assert.equal(recoveredWater.attempt.id,waterAttempt.attempt.id);assert.equal(recoveredWater.attempt.deadlineAt,waterAttempt.attempt.deadlineAt);assert.equal(recoveredWater.attempt.state.held,'beaker');assert.ok(recoveredWater.attempt.state.beakerMl>=0&&recoveredWater.attempt.state.beakerMl<=100);
+ await api(waterExam+'/action',{actionId:'stop'},waterLearner);
  const recoveredThermal=await api(thermalExam,undefined,thermalLearner);assert.equal(recoveredThermal.laboratory,'thermal');assert.equal(recoveredThermal.attempt.id,thermalAttempt.attempt.id);assert.equal(recoveredThermal.attempt.state.ppe,true);
  const recoveredTitre=await api(titreExam,undefined,titreLearner);assert.equal(recoveredTitre.laboratory,'advanced-titration');assert.equal(recoveredTitre.attempt.id,titreAttempt.attempt.id);assert.equal(recoveredTitre.attempt.state.trial.ppe,true);
  const recoveredDilution=await api(dilutionExam,undefined,dilutionLearner);assert.equal(recoveredDilution.laboratory,'dilution');assert.equal(recoveredDilution.attempt.id,dilutionAttempt.attempt.id);assert.equal(recoveredDilution.attempt.state.ppe,true);

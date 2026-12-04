@@ -343,10 +343,11 @@ select the room overview, because the existing inspection control can affect
 practical evidence. The other four rooms use their camera-only close-up
 controls. Browser checks verify the selected camera button is invoked, the
 practice notebook and completed steps remain unchanged, and actual practice
-can update competency indicators. These legacy rooms do not implement the
-formal examination transport; the instructor additionally hides and clears
-its content if an examination query marker is present. This defensive marker
-does not turn legacy practice into a formal examination.
+can update competency indicators. At this stage the legacy rooms did not
+implement the formal examination transport; the instructor hid and cleared
+its content if an examination query marker was present. Phase 2F.1 extends
+the actual server-controlled examination transport to the water room. The
+marker alone does not turn other legacy practice rooms into formal exams.
 
 ### Sequenced instruction and optional narration (Phase 2E.3)
 
@@ -395,3 +396,31 @@ Tests cover fourteen subject contexts, supported and unsupported typed
 questions, adaptive review, next competency, local progress feedback and
 guidance denial. Browser tests exercise the complete remediation flow and
 verify the practical notebook remains unchanged.
+
+### Clean-water practical examination (Phase 2F.1)
+
+The existing water classroom now offers a separate clean-water measurement
+examination through the common faculty dashboard. The server selects one
+of four fixed assignments (30, 50, 70 or 100 mL), maintains independent
+attempt state and advances virtual fill, transfer and drain from server
+time. The adapter stops flow on submission and clamps progression to the
+original deadline, including a recovered attempt. The live practice
+classroom remains unchanged.
+
+The water room consumes the assigned state through the existing immersive
+examination client. The learner can use the 3D room or accessible action
+menu, with a separate stop-flow control. Whilst in formal mode, the
+instructor, corrective progress, local assignment changes and local
+portfolio export are suppressed. Correctness and target achievement are
+not included in the formal student's recorded observations until faculty
+review. The examination dashboard supplies faculty approval and approved
+report export. This is an educational pilot, not a proctoring or
+institutional grading certification.
+
+The deterministic model tests complete all four randomized assignment
+variants at 100/100 and verify the exact flow cutoff across restored
+deadlines. The browser test configures a water classroom, completes a
+mobile attempt through its visible controls, reloads and resumes an
+attempt, measures and records the virtual water, cleans up the apparatus,
+submits, and checks faculty approval and the report. Persistent-service
+recovery includes the water adapter.

@@ -2,8 +2,9 @@ import {chemistryGuide} from './generalChemistryGuide.js';
 const $=id=>document.getElementById(id);
 let identity;try{identity=JSON.parse(sessionStorage.getItem('cnte-vsl-spatial-session')||'null')}catch{}
 let model=null,busy=false,serverAt=0,receivedAt=0;
-const valid=identity?.spatialLab==='quantitative-chemistry'&&typeof identity.token==='string'&&/^[A-F0-9]{8}$/.test(identity.room);
+const valid=['quantitative-chemistry','water'].includes(identity?.spatialLab)&&typeof identity.token==='string'&&/^[A-F0-9]{8}$/.test(identity.room);
 const base=valid?'/api/rooms/'+identity.room+'/exam':'';
+if(valid)for(const option of [...$('activity').options])if((identity.spatialLab==='water')!==(option.value==='water'))option.remove();
 const status=text=>{$('status').textContent=text};
 function node(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n}
 function button(label,fn){const b=node('button',label);b.type='button';b.onclick=fn;return b}
@@ -57,8 +58,8 @@ function teacherView(){
 function studentView(){
  $('learner').hidden=false;
  if(model.configured===false){$('immersiveLink').hidden=true;$('assignment').textContent='Waiting for lecturer configuration.';$('start').disabled=true;$('controls').hidden=true;return}
- const a=model.attempt,active=a?.status==='active',densityLab=['density','dilution','advanced-titration','thermal'].includes(model.laboratory);
- $('immersiveLink').hidden=false;$('immersiveLink').href=model.laboratory==='thermal'?'thermal-room.html?exam=1':model.laboratory==='advanced-titration'?'advanced-titration-room.html?exam=1':model.laboratory==='dilution'?'dilution-room.html?exam=1':densityLab?'density-room.html?exam=1':'general-chemistry-room.html?exam=1';$('immersiveLink').textContent=model.laboratory==='thermal'?'Open water calorimetry':model.laboratory==='advanced-titration'?'Open repeated-trial titration':model.laboratory==='dilution'?'Open dilution practical':densityLab?'Open density measurement practical':'Open immersive 3D practical';
+ const a=model.attempt,active=a?.status==='active',densityLab=['density','dilution','advanced-titration','thermal','water'].includes(model.laboratory);
+ $('immersiveLink').hidden=false;$('immersiveLink').href=model.laboratory==='water'?'room.html?exam=1':model.laboratory==='thermal'?'thermal-room.html?exam=1':model.laboratory==='advanced-titration'?'advanced-titration-room.html?exam=1':model.laboratory==='dilution'?'dilution-room.html?exam=1':densityLab?'density-room.html?exam=1':'general-chemistry-room.html?exam=1';$('immersiveLink').textContent=model.laboratory==='water'?'Open clean-water measurement practical':model.laboratory==='thermal'?'Open water calorimetry':model.laboratory==='advanced-titration'?'Open repeated-trial titration':model.laboratory==='dilution'?'Open dilution practical':densityLab?'Open density measurement practical':'Open immersive 3D practical';
  $('title').textContent='Student · '+model.mode;
  $('assignment').textContent=a?a.assignment.prompt+' — '+a.status:'Ready to start the assigned practical.';
  $('start').disabled=active||(a&&model.attemptLimit!==null&&a.number>=model.attemptLimit);
@@ -72,4 +73,4 @@ $('configure').onsubmit=e=>{e.preventDefault();run('',{activity:$('activity').va
 $('exportApproved').onclick=async()=>{try{const report=await request('report');if(!report.records.length){status('No faculty-approved records to export.');return}const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='cnte-vsl-approved-examination.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Approved report prepared.')}catch(e){status(e.message)}};
 $('refresh').onclick=()=>run();$('start').onclick=()=>run('start',{});$('submit').onclick=()=>{if(confirm('Submit and lock this practical?'))run('submit',{})};$('showGuide').onchange=()=>{if(model)studentView()};
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{let actionId=b.dataset.act;if(actionId==='calibrate')actionId+=':'+$('reference').valueAsNumber;if(actionId==='weigh')actionId+=':'+$('reagent').value+':'+$('mass').valueAsNumber;if(actionId==='meniscus')actionId+=':'+$('volume').valueAsNumber+':'+$('eyeLevel').checked;run('action',{actionId})};
-if(valid){run();if(identity.role==='student'){setInterval(timer,250);setInterval(()=>run('',undefined,true),2000)}}else status('Join or create a quantitative chemistry classroom first.');
+if(valid){run();if(identity.role==='student'){setInterval(timer,250);setInterval(()=>run('',undefined,true),2000)}}else status('Join or create an eligible practical classroom first.');
