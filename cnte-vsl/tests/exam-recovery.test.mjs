@@ -36,11 +36,16 @@ try{
  const titreLearner=await api(titreRoom+'/join',{name:'Titration recovery learner',mode:'spatial'});
  await api(titreExam,{activity:'advanced-titration',mode:'examination',durationMinutes:15,attemptLimit:1},titreTeacher);
  const titreAttempt=await api(titreExam+'/start',{},titreLearner);await api(titreExam+'/action',{actionId:'safety'},titreLearner);
+ const thermalTeacher=await api('/api/rooms',{name:'Thermal recovery lecturer',mode:'spatial',spatialLab:'quantitative-chemistry'}),thermalRoom='/api/rooms/'+thermalTeacher.room,thermalExam=thermalRoom+'/exam';
+ const thermalLearner=await api(thermalRoom+'/join',{name:'Thermal recovery learner',mode:'spatial'});
+ await api(thermalExam,{activity:'thermal',mode:'examination',durationMinutes:15,attemptLimit:1},thermalTeacher);
+ const thermalAttempt=await api(thermalExam+'/start',{},thermalLearner);await api(thermalExam+'/action',{actionId:'ppe'},thermalLearner);
  await api(exam+'/action',{actionId:'ppe'},student);
  await api(exam+'/action',{actionId:'calibrate:50'},student);
  const saved=await readFile(store,'utf8');
  for(const identity of [lecturer,student,peer])assert.equal(saved.includes(identity.token),false);
  await stop();await start();
+ const recoveredThermal=await api(thermalExam,undefined,thermalLearner);assert.equal(recoveredThermal.laboratory,'thermal');assert.equal(recoveredThermal.attempt.id,thermalAttempt.attempt.id);assert.equal(recoveredThermal.attempt.state.ppe,true);
  const recoveredTitre=await api(titreExam,undefined,titreLearner);assert.equal(recoveredTitre.laboratory,'advanced-titration');assert.equal(recoveredTitre.attempt.id,titreAttempt.attempt.id);assert.equal(recoveredTitre.attempt.state.trial.ppe,true);
  const recoveredDilution=await api(dilutionExam,undefined,dilutionLearner);assert.equal(recoveredDilution.laboratory,'dilution');assert.equal(recoveredDilution.attempt.id,dilutionAttempt.attempt.id);assert.equal(recoveredDilution.attempt.state.ppe,true);
  const recoveredDensity=await api(densityExam,undefined,densityLearner);assert.equal(recoveredDensity.laboratory,'density');assert.equal(recoveredDensity.attempt.id,densityAttempt.attempt.id);assert.equal(recoveredDensity.attempt.state.ppe,true);

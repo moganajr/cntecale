@@ -5,8 +5,8 @@ export function bindRoomDrag(canvas,{sourceAt,targetAt,onStart,onMove,onDrop,onC
  const cancel=(e)=>{if(!active||e?.pointerId!=null&&e.pointerId!==active.id)return;const a=active;active=null;if(a.moved){suppress=true;onCancel?.();}};
  canvas.addEventListener('pointerdown',e=>{suppress=false;if(e.button!==0||active)return;const source=sourceAt(e);if(source){active={source,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId);}});
  canvas.addEventListener('pointermove',e=>{if(!active||e.pointerId!==active.id)return;if(!active.moved&&Math.hypot(e.clientX-active.x,e.clientY-active.y)>=7){active.moved=true;onStart?.(active.source,e,{clientX:active.x,clientY:active.y});}if(active.moved){onMove?.(active.source,e);e.preventDefault();}});
- canvas.addEventListener('pointerup',e=>{if(!active||e.pointerId!==active.id)return;const a=active;active=null;if(a.moved){suppress=true;onDrop?.(a.source,targetAt(e),e);}});
- canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('lostpointercapture',cancel);
+ canvas.addEventListener('pointerup',e=>{if(!active||e.pointerId!==active.id)return;const a=active;active=null;const moved=a.moved||Math.hypot(e.clientX-a.x,e.clientY-a.y)>=7;if(moved){suppress=true;onDrop?.(a.source,targetAt(e),e);}});
+ canvas.addEventListener('pointercancel',cancel);canvas.addEventListener('lostpointercapture',e=>{if(active?.id===e.pointerId&&(e.buttons&1)&&canvas.ownerDocument?.elementFromPoint(e.clientX,e.clientY)===canvas){canvas.setPointerCapture(e.pointerId);return;}cancel(e);});
  canvas.addEventListener('click',e=>{if(suppress){suppress=false;e.stopImmediatePropagation();e.preventDefault();}},true);
  return {get dragging(){return !!active?.moved;},cancel};
 }

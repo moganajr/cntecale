@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtemp} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {WebSocket} from 'ws';
+const root=fileURLToPath(new URL('..',import.meta.url)),port=24000+Math.floor(Math.random()*7000),debug=32000+Math.floor(Math.random()*7000),base='http://127.0.0.1:'+port;
+const profile=await mkdtemp(join(tmpdir(),'cnte-thermal-browser-')),chrome=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const server=spawn(process.execPath,['live-server/server.js'],{cwd:root,env:{...process.env,HOST:'127.0.0.1',PORT:String(port),LIVE_PREVIEW_KEY:'',VSL_EXAM_STORE:''},stdio:'ignore'});
+const browser=spawn(chrome,['--headless=new','--enable-unsafe-swiftshader','--no-first-run','--window-size=1280,900','--remote-debugging-port='+debug,'--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+const sockets=[];
+async function until(check,label){for(let i=0;i<150;i++){try{const result=await check();if(result)return result}catch{}await sleep(100)}throw Error('Timed out: '+label)}
+async function api(path,body,identity){const headers={'Content-Type':'application/json'};if(identity)headers.Authorization='Bearer '+identity.token;const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json();assert.ok(r.ok,JSON.stringify(d));return d}
+async function tab(url){
+ const target=await (await fetch('http://127.0.0.1:'+debug+'/json/new?'+encodeURIComponent(url),{method:'PUT'})).json(),ws=new WebSocket(target.webSocketDebuggerUrl);sockets.push(ws);
+ await new Promise((resolve,reject)=>{ws.once('open',resolve);ws.once('error',reject)});
+ let seq=0;const pending=new Map();ws.on('message',raw=>{const d=JSON.parse(raw);if(pending.has(d.id)){pending.get(d.id)(d);pending.delete(d.id)}});
+ async function call(method,params){const id=++seq;const d=await new Promise(resolve=>{pending.set(id,resolve);ws.send(JSON.stringify({id,method,params}))});if(d.error)throw Error(d.error.message);return d.result}
+ async function evaluate(expression){const d=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(d.exceptionDetails)throw Error('Browser evaluation failed');return d.result.value}
+ return {call,evaluate}
+}
+async function dashboard(identity){
+ const page=await tab(base+'/practical-exam.html');await until(()=>page.evaluate("location.pathname.endsWith('practical-exam.html')&&document.readyState==='complete'"),'dashboard');
+ await page.evaluate("sessionStorage.setItem('cnte-vsl-spatial-session',"+JSON.stringify(JSON.stringify(identity))+");setTimeout(()=>location.reload(),50)");return page
+}
+try{
+ await until(async()=> (await fetch(base+'/api/health')).ok,'server');await until(async()=> (await fetch('http://127.0.0.1:'+debug+'/json/version')).ok,'Chrome');
+ const teacher=await api('/api/rooms',{name:'Thermal lecturer',mode:'spatial',spatialLab:'quantitative-chemistry'}),room='/api/rooms/'+teacher.room,exam=room+'/exam';
+ const student=await api(room+'/join',{name:'Thermal learner',mode:'spatial'});
+ const faculty=await dashboard(teacher);await until(()=>faculty.evaluate("!document.querySelector('#configure').hidden"),'faculty form');
+ await faculty.evaluate("document.querySelector('#activity').value='thermal';document.querySelector('#mode').value='examination';document.querySelector('#configure').requestSubmit()");
+ await until(()=>faculty.evaluate("!document.querySelector('#faculty').hidden"),'configured thermal exam');
+ const page=await dashboard(student),evaluate=page.evaluate;
+ await until(()=>evaluate("document.querySelector('#immersiveLink')?.getAttribute('href')==='thermal-room.html?exam=1'"),'thermal link');
+ await evaluate("setTimeout(()=>document.querySelector('#immersiveLink').click(),50)");
+ await until(()=>evaluate("location.pathname.endsWith('thermal-room.html')&&!!document.querySelector('#scene canvas')&&document.body.innerText.includes('Ready to start')"),'thermal WebGL');
+ await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Start practical').click()");
+ await until(()=>evaluate("document.querySelector('#immersiveExamTimer').textContent.includes('Remaining:')&&!document.querySelector('[data-act=ppe]').disabled"),'active exam');
+ assert.equal(await evaluate("document.querySelector('#guide').textContent"),'');
+ const point=async(x,y,z)=>evaluate(`(async()=>{const T=await import('./node_modules/three/build/three.module.js');const c=document.querySelector('#scene canvas');c.scrollIntoView({block:'center'});const r=c.getBoundingClientRect(),cam=new T.PerspectiveCamera(40,r.width/r.height,.1,100);cam.position.set(5,4.5,8);cam.lookAt(0,.8,0);cam.updateMatrixWorld();const v=new T.Vector3(${x},${y},${z}).project(cam);return {x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}})()`);
+ async function mouse(type,p,buttons=0){await page.call('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'?'none':'left',buttons,clickCount:type==='mouseMoved'?0:1});await sleep(35)}
+ const ppe=await point(-2.85,.47,1.05);await mouse('mouseMoved',ppe);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('PPE station')"),'PPE hover');await mouse('mousePressed',ppe,1);await mouse('mouseReleased',ppe);
+ const get=async()=> (await api(exam,undefined,student)).attempt.state;
+ await until(async()=> (await get()).ppe,'canvas safety');
+ async function step(id,done,setup=''){await until(()=>evaluate("!document.querySelector('[data-act=ppe]').disabled"),'ready');await evaluate(setup+"[...document.querySelectorAll('[data-act]')].find(b=>b.dataset.act==="+JSON.stringify(id)+").click()");await until(async()=>done(await get()),id)}
+ await step('calorimeter',s=>s.calorimeter);await step('load',s=>s.loaded);
+ await until(()=>evaluate("!document.querySelector('[data-act=ppe]').disabled"),'thermometer ready');
+ for(let retry=0;retry<3;retry++){
+  const source=await point(-1.3,.93,.8),target=await point(1,.60,.43);await mouse('mouseMoved',source);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('Virtual thermometer')"),'thermometer hover');
+  await mouse('mousePressed',source,1);await sleep(80);await mouse('mouseMoved',{x:(source.x+target.x)/2,y:(source.y+target.y)/2},1);await mouse('mouseMoved',target,1);await sleep(80);await mouse('mouseReleased',target);await sleep(300);
+  if((await get()).thermometer)break;
+ }
+ await until(async()=> (await get()).thermometer,'3D thermometer placement');
+ const initial=(await get()).temperatureC;
+ await step('initial',s=>s.initialReading===initial,"document.querySelector('#initial').value="+initial+";");
+ await until(()=>evaluate("!document.querySelector('[data-act=ppe]').disabled"),'energy control ready');
+ const energy=await point(2.25,.36,.7);await mouse('mouseMoved',energy);await until(()=>evaluate("document.querySelector('#scene').innerText.includes('Virtual energy step control')"),'energy hover');await mouse('mousePressed',energy,1);await mouse('mouseReleased',energy);
+ await until(async()=> (await get()).steps===1,'3D energy input');
+ for(let i=2;i<=4;i++)await step('heat',s=>s.steps===i);
+ const measured=await get();assert.equal(measured.points.length,5);assert.equal(measured.timeS,60);
+ await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Thermometer close-up').click()");
+ await step('final',s=>s.finalReading===measured.temperatureC,"document.querySelector('#final').value="+measured.temperatureC+";");
+ const calculated=measured.energyJ/(measured.massG*(measured.temperatureC-initial));
+ await step('calculate',s=>s.reportedC!==null,"document.querySelector('#calculation').value="+calculated.toFixed(4)+";");
+ await step('record',s=>s.records.length===1);assert.equal(await evaluate("document.querySelector('#analysis').hidden"),true);assert.equal(await evaluate("document.querySelectorAll('#curve circle').length"),5);
+ await until(()=>evaluate("!document.querySelector('[data-act=ppe]').disabled"),'submit ready');await evaluate("window.confirm=()=>true;[...document.querySelectorAll('button')].find(b=>b.textContent==='Submit and lock').click()");
+ await until(()=>evaluate("document.querySelector('#immersiveExamTimer').textContent==='Attempt locked'"),'submitted');
+ const roster=await api(exam,undefined,teacher),attempt=roster.learners[0].attempts[0];assert.equal(attempt.assessment.score,100);
+ await faculty.evaluate("document.querySelector('#refresh').click()");await until(()=>faculty.evaluate("document.body.innerText.includes('Attempt 1 · submitted')"),'review roster');
+ await faculty.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Approve attempt').click()");
+ await until(()=>evaluate("!document.querySelector('#analysis').hidden&&document.querySelector('#analysis').textContent.includes('energy balance residual')"),'approved analysis');
+ const report=await api(exam+'/report',undefined,student);assert.equal(report.laboratory,'thermal');assert.equal(report.records[0].assessment.score,100);
+ console.log('Water calorimetry browser passed: randomized assignment, real 3D thermometer drag and virtual energy control, measured timeline, calculation, 100/100 and faculty approval.');
+}finally{for(const ws of sockets)ws.close();browser.kill();server.kill()}

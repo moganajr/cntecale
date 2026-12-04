@@ -246,3 +246,26 @@ Formal student responses omit the hidden case concentration and trial acceptance
 flags until review, but expose simulated physical readings and measured curve
 points. The classic single-trial laboratory remains available. Recovery and
 approved exports use the existing persistence service. This is not proctoring.
+
+## Phase 2C.4 — Water calorimetry
+
+Three bounded virtual water assignments support measuring mass and initial/final
+temperature, recording four simulated energy increments and deriving specific
+heat from the observed energy balance. The ideal model assumes negligible
+container heat capacity, no losses and complete transfer of the fixed virtual
+energy; it is not a heater design or a real thermal procedure. The temperature
+trace represents virtual experimental time, not physical heating kinetics.
+
+The dedicated workbench reuses the shared navigation, avatars and examination
+client. A virtual thermometer can be dragged into the calorimeter, and the
+3D energy-step control sends the same bounded action as accessible controls.
+The observed temperature-versus-time curve is drawn from the server's recorded
+points. The uncertainty analysis propagates assumed independent energy (10 J),
+mass (0.1 g) and temperature-reading (0.1 °C each) standard uncertainties. It
+is illustrative and is suppressed during formal examinations until review.
+
+The activity is available in the catalogue and examination configuration.
+Automated tests cover all assignments, bounded input, energy conservation,
+calculation errors and uncertainty; browser tests demonstrate actual virtual
+thermometer placement, energy input, recorded trace, faculty approval and a
+100/100 server assessment. Recovery includes the thermal adapter.
