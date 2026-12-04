@@ -371,3 +371,27 @@ cancellation with a simulated speech engine, and real browser navigation,
 incorrect-answer remediation, correct-answer feedback, text fallback,
 unchanged practical evidence, and guidance resets. Audible speech quality
 still requires a physical-device check.
+
+### Contextual local tutoring and adaptive recommendations (Phase 2E.4)
+
+All fourteen activities now include a bounded question-and-answer panel
+covering learning objectives, concepts, evidence, progress and review.
+Typed questions are resolved against approved topic phrases and a
+subject-specific concept alias; unsupported requests receive a transparent
+fallback. The implementation is deterministic, not generative AI. Questions
+are handled locally without network calls, are cleared after submission,
+and are not stored in institutional records.
+
+The recommendation uses the current lesson step, formative attempts,
+concept-check completion and existing competency indicators. After an
+incorrect choice it recommends revisiting the current concept; after
+completion it suggests the next undemonstrated competency or reflection.
+Following a lesson recommendation changes only the lesson step. It does
+not submit apparatus actions or grade evidence. Turning guidance off clears
+both the tutor answer and recommendation, including the local form and
+attempt history. Formal examination protections remain unchanged.
+
+Tests cover fourteen subject contexts, supported and unsupported typed
+questions, adaptive review, next competency, local progress feedback and
+guidance denial. Browser tests exercise the complete remediation flow and
+verify the practical notebook remains unchanged.

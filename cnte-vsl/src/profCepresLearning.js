@@ -1,3 +1,4 @@
+import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
@@ -47,7 +48,8 @@ export function attachInstructorLearning({laboratory,isAllowed,host}){
  choices.className='prof-knowledge-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label','Knowledge check choices');feedback.className='prof-knowledge-feedback';feedback.setAttribute('role','status');voiceStatus.className='prof-voice-status';voiceStatus.setAttribute('role','status');
  const controls=document.createElement('div');controls.className='prof-learning-controls';
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b};
- let lesson=null,step=0,answered=false,result=null;
+ let lesson=null,step=0,attempts=0,answered=false,result=null;
+ const progress=()=>({step,attempts,answered});
  const permitted=()=>!!lesson&&isAllowed()&&!details.hidden;
  const back=button('Previous lesson step',()=>{if(permitted()&&step>0){step--;paint()}});
  const next=button('Next lesson step',()=>{if(permitted()&&step<2){step++;paint()}});
@@ -56,8 +58,9 @@ export function attachInstructorLearning({laboratory,isAllowed,host}){
  const stop=button('Stop narration',()=>{if(!permitted())return;narrator.stop();voiceStatus.textContent='Narration stopped.'});
  controls.append(back,next,narrate,stop);
  details.append(summary,stepLabel,content,controls,choices,feedback,review,voiceStatus);host.append(details);
+ const tutor=attachProfTutor({laboratory,isAllowed,host:details,onFollow:nextStep=>{if(permitted()){step=nextStep;paint()}}});
  function paint(){
-  narrator.stop();voiceStatus.textContent='';choices.replaceChildren();feedback.textContent='';
+  narrator.stop();voiceStatus.textContent='';choices.replaceChildren();feedback.textContent='';tutor.update(lesson,progress());
   const q=learningQuestion(laboratory,permitted());
   if(!q){stepLabel.textContent=content.textContent='';review.hidden=true;back.disabled=next.disabled=narrate.disabled=stop.disabled=true;return;}
   const titles=['Learning objective','Concept explanation','Knowledge check'];
@@ -67,7 +70,7 @@ export function attachInstructorLearning({laboratory,isAllowed,host}){
   if(step===2){
    if(result)feedback.textContent=result.feedback;
    for(const [i,option] of q.options.entries()){
-    const choice=button(option,()=>{if(!permitted()||answered)return;result=checkKnowledge(laboratory,i);answered=result.correct;feedback.textContent=result.feedback;review.hidden=result.correct;if(answered)for(const b of choices.querySelectorAll('button'))b.disabled=true});
+    const choice=button(option,()=>{if(!permitted()||answered)return;attempts++;result=checkKnowledge(laboratory,i);answered=result.correct;tutor.update(lesson,progress());feedback.textContent=result.feedback;review.hidden=result.correct;if(answered)for(const b of choices.querySelectorAll('button'))b.disabled=true});
     choice.disabled=answered;choices.append(choice);
    }
   }
@@ -77,10 +80,10 @@ export function attachInstructorLearning({laboratory,isAllowed,host}){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){narrator.stop();voiceStatus.textContent=''}});
  function update(nextLesson){
   if(!nextLesson||!isAllowed()){
-   lesson=null;step=0;answered=false;result=null;details.hidden=true;details.open=false;paint();return;
+   lesson=null;step=0;attempts=0;answered=false;result=null;details.hidden=true;details.open=false;paint();return;
   }
   const initializing=!lesson;lesson=nextLesson;details.hidden=false;
-  if(initializing)paint();
+  if(initializing)paint();else tutor.update(lesson,progress());
  }
  return {update};
 }
