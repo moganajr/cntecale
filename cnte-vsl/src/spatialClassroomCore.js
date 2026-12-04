@@ -26,7 +26,7 @@ function stationFor(lab,state,id){
  if(lab==='physics'){const shelf={supply:-5,r1:-4,r2:-3,ammeter:-5,voltmeter:-4,switch:-3},bench={supply:-1.3,r1:-1.3,r2:0,ammeter:1.3,voltmeter:1.25,switch:0};if(ITEMS.includes(id))return state.items[id]==='store'?[shelf[id],-2.4]:[bench[id],.55];if(isSupplySettingAction(id))id='voltage';return {notebook:[1.55,.55],topology:[0,.55],clear:[0,.55],power:[0,.55],voltage:[-1.3,.55]}[id];}
  if(id==='scope'||PLANT_SLIDES.includes(id))return [id==='scope'?-4.6:-3.25,-2.4];return {stage:[-.4,.55],unload:[-.4,.55],light:[-.4,.55],objective:[-.4,.55],record:[1.3,.55]}[id];
 }
-export function applySpatialAction(lab,state,action,now=Date.now()){
+export function applySpatialAction(lab,state,action,now=Date.now(),mode='guided'){
  if(!state||!action||typeof action.id!=='string'||action.id.length>80)throw Error('Invalid spatial action');
  if(lab==='quantitative-chemistry')return quantitativeAction(state,action.id);
  const scenario=trainingScenarioForLab(lab);if(scenario){const parsed=parseTrainingAction(scenario,action.id);if(!parsed||state.scenario!==scenario)throw Error('Unsupported training action');const result=trainingAction(state,parsed);state.spatialPose=[0,.55];return result;}
@@ -39,7 +39,7 @@ export function applySpatialAction(lab,state,action,now=Date.now()){
  const valid=lab==='physics'?(physicsActions.has(action.id)||!!parseLeadAction(action.id)||isSupplySettingAction(action.id)):lab==='plant'?(plantActions.has(action.id)||/^(focus|x|y):(?:100|[0-9]{1,2})$/.test(action.id)):lab==='water'?(waterActions.has(action.id)||/^mark:(?:100|[0-9]0|0)$/.test(action.id)):lab==='chemistry'&&(chemistryActions.has(action.id)||/^read:(?:[0-4]?[0-9](?:\.[05])?|50(?:\.0)?)$/.test(action.id));
  if(!valid)throw Error('Unsupported spatial action');
  if(state.records.length>=100&&action.id==='notebook')throw Error('Observation limit reached; reset the practical before additional recordings');
- const pose=stationFor(lab,state,action.id),message=lab==='physics'?physicsRoomAction(state,action.id):lab==='plant'?plantRoomAction(state,action.id):lab==='water'?roomAction(state,action.id):titrationRoomAction(state,action.id);
+ const pose=stationFor(lab,state,action.id),message=lab==='physics'?physicsRoomAction(state,action.id):lab==='plant'?plantRoomAction(state,action.id,mode==='examination'):lab==='water'?roomAction(state,action.id):titrationRoomAction(state,action.id);
  if((lab==='water'&&['fill','pour','drain'].includes(message))||(lab==='chemistry'&&message==='flow')){state.flow=message;state.flowAt=now;}
  if(pose)state.spatialPose=pose;
  if(state.events.length>150)state.events.splice(0,state.events.length-150);

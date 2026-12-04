@@ -469,3 +469,25 @@ Tests cover the existing virtual model, interlocks, scoring, bounded
 interpretation, locked submissions, mobile browser observations, explicit
 server acknowledgment, reload and faculty approval. Persistent recovery
 includes the physics adapter and saved interpretation.
+
+### Prepared plant microscopy examination (Phase 2F.4)
+
+The plant classroom now supports a fixed server-controlled examination
+using only the existing synthetic prepared onion and leaf diagrams. No
+biological preparation, culture or real material is involved.
+
+During a formal attempt, an observation is recorded even if the selected
+structures or synthetic field are incomplete. The server retains readiness
+and completeness indicators for scoring and review, but the student's
+projected observation includes only the specimen, magnification and
+selected features. The competency rubric requires ready, complete
+observations; merely recording an incomplete observation does not earn
+specimen competency credit. Existing practice feedback is unchanged.
+
+The immersive client supports timed attempts, hidden instructor and
+corrective progress, explicitly saved interpretation and a submission
+guard for unsaved drafts. Persistent recovery preserves the original
+deadline and saved interpretation. Faculty approved reports retain the
+reviewed evidence. Automated tests cover incomplete observation capture,
+restricted verdicts, complete synthetic-model assessment, mobile diagram
+rendering, reload, faculty approval and persistent recovery.

@@ -84,7 +84,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
   const [a,at]=active(key),next=copy(a.state);
   if(!action||typeof action.id!=='string'||!action.id.trim()||action.id.length>80)throw Error('Invalid practical action');
   if(a.audit.length>=5000)throw Error('Practical action limit reached; submit the attempt');
-  const result=adapters[a.lab].action(next,copy(action),at);
+  const result=adapters[a.lab].action(next,copy(action),at,a.mode);
   a.state=next;event(a,'action',at,{actionId:action.id});revision++;
   // This is a trusted service result, not a student response. The hosting
   // service must project state separately and omit embedded guidance/events.

@@ -1,5 +1,6 @@
 import {newRoom,roomAssessment,advanceLiquid} from '../src/roomState.js';
 import {newPhysicsRoom,physicsRoomReport} from '../src/physicsRoomState.js';
+import {newPlantRoom,plantRoomReport} from '../src/plantRoomState.js';
 import {newTitrationRoom,titrationReport,advanceTitration} from '../src/titrationRoomState.js';
 import {newQuantitativeRoom,quantitativeAction,quantitativeAssessment} from '../src/generalChemistryClassroom.js';
 import {applySpatialAction,stopSpatialFlow} from '../src/spatialClassroomCore.js';
@@ -28,7 +29,10 @@ function advanceIntroTitration(s,at){
 }
 export const PHYSICS_ASSIGNMENTS=Object.freeze([Object.freeze({id:'physics-circuits',prompt:'Complete the assigned virtual circuit comparison and record your observations and interpretation.'})]);
 export function physicsStudentState(s){const {ppe,held,items,topology,volts,powered,selected,wires,records,notes}=s;return {ppe,held,items,topology,volts,powered,selected,wires,records,notes,spatialPose:s.spatialPose??null};}
+export const PLANT_ASSIGNMENTS=Object.freeze([Object.freeze({id:'prepared-plant-observations',prompt:'Compare the assigned prepared synthetic plant diagrams and record your observations and interpretation.'})]);
+export function plantStudentState(s,reviewed=false){const {ppe,scope,held,slides,slide,lightOn,objective,focus,stageX,stageY,stageCentered,features,notes}=s;return {ppe,scope,held,slides,slide,lightOn,objective,focus,stageX,stageY,stageCentered,features,notes,spatialPose:s.spatialPose??null,records:s.records.map(r=>reviewed?{...r}:{specimenId:r.specimenId,magnification:r.magnification,features:[...r.features]})};}
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ plant:Object.freeze({validate:a=>{if(a.id!=='prepared-plant-observations')throw Error('Unknown plant assignment')},create:()=>newPlantRoom(),action:(s,a,at,mode)=>applySpatialAction('plant',s,a,at,mode),assess:plantRoomReport}),
  physics:Object.freeze({validate:a=>{if(a.id!=='physics-circuits')throw Error('Unknown physics assignment')},create:()=>newPhysicsRoom(),action:(s,a,at)=>applySpatialAction('physics',s,a,at),assess:physicsRoomReport}),
  chemistry:Object.freeze({validate:a=>{if(a.id!=='intro-titration')throw Error('Unknown introductory titration assignment')},create:()=>newTitrationRoom(),action:(s,a,at)=>applySpatialAction('chemistry',s,a,at),advance:advanceIntroTitration,assess:titrationReport,finish:state=>stopSpatialFlow(state)}),
  'quantitative-chemistry':Object.freeze({
