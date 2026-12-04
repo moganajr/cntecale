@@ -89,4 +89,21 @@ try{
   await until(()=>evaluate("document.activeElement.id==='main-content'"),file+' accessible skip target');
   console.log('Mobile and keyboard checks passed: '+file);
  }
+ // Immersive rooms use a separate shared layout; check the actual 3D stage.
+ for(const width of [360,320]){
+  await page.call('Emulation.setDeviceMetricsOverride',{width,height:740,deviceScaleFactor:2,mobile:true});
+  for(const file of ['room.html','titration-room.html','physics-room.html','plant-room.html','gear-room.html','irrigation-room.html','training-room.html']){
+   await page.call('Page.navigate',{url:base+'/'+file});
+   await until(()=>evaluate("location.pathname.endsWith('/"+file+"')&&document.readyState==='complete'&&!!document.querySelector('#stage canvas')"),file+' mobile 3D view');
+   const layout=await evaluate("(()=>{const stage=document.querySelector('#stage').getBoundingClientRect(),camera=document.querySelector('.camera').getBoundingClientRect(),overlay=document.querySelector('.overlay').getBoundingClientRect();return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,stageHeight:stage.height,separate:overlay.bottom<=stage.top+1&&stage.bottom<=camera.top+1,buttons:[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height>0).map(b=>b.getBoundingClientRect().height),hidden:[...document.querySelectorAll('[hidden]')].every(e=>getComputedStyle(e).display==='none')}})()");
+   assert.equal(layout.width,width,file+' viewport');assert.ok(layout.scroll<=width+1,file+' overflow: '+JSON.stringify(layout));
+   assert.ok(layout.stageHeight>=279&&layout.separate,file+' nonoverlapping stage and controls: '+JSON.stringify(layout));
+   assert.ok(layout.buttons.length&&layout.buttons.every(h=>h>=43.9),file+' touch controls: '+JSON.stringify(layout));assert.ok(layout.hidden,file+' hidden content');
+   await evaluate("document.querySelector('.skip-link').focus()");
+   await page.call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+   await page.call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+   await until(()=>evaluate("document.activeElement.id==='main-content'"),file+' accessible skip target');
+   console.log('Immersive mobile checks passed: '+file+' at '+width+' CSS pixels');
+  }
+ }
 }finally{for(const ws of sockets)ws.close();browser.kill();server.kill()}

@@ -281,3 +281,14 @@ the reduced-motion preference. Browser regression tests use a touch-enabled
 360 CSS pixel viewport and check page width, visible button height, hidden
 content and keyboard activation of the skip link on all six pages. These checks
 are a baseline, not a full accessibility certification or physical device test.
+
+### Shared immersive-room accessibility (Phase 2D.2)
+
+The clean-water, titration, physics, plant microscopy, mechanical, irrigation
+and applied-skills rooms share responsive stage layouts. On narrow viewports,
+status indicators, the 3D canvas, guidance and camera controls occupy
+separate regions; the microscopy viewer also moves into the document flow.
+Visible mobile buttons meet the 44 CSS pixel height baseline and all seven
+rooms include keyboard skip links. The browser suite verifies non-overlapping
+stage and controls, horizontal fit, hidden states and keyboard navigation at
+320 and 360 CSS pixels. Scientific models and assessment rules are unchanged.

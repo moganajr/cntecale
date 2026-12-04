@@ -8,3 +8,28 @@
 .room-guide-text{font-size:14px;line-height:1.35;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.room-guide-progress{height:100%;background:#4de0bd;width:0;transition:width .3s}@media(max-width:480px){.room-guide-text{font-size:12px}}
 .training-studio aside>label{display:block;margin:14px 0 6px;font-size:12px;font-weight:750;color:#55717d}.training-studio #scenario{width:100%;padding:10px;border:1px solid #bed2df;border-radius:8px;background:white;color:#16344a}.training-studio #controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}.training-studio #controls label,.training-studio #controls input,.training-studio #controls button:only-of-type{grid-column:1/-1}.training-studio #controls button{font-size:12px;padding:8px}.training-studio #controls input{width:100%;accent-color:#147c73}.training-studio #measurement{font-size:16px}.training-studio #instruction{line-height:1.5}
 .training-studio .handling-panel{margin-top:14px;padding-top:12px;border-top:1px solid #c8dce2}.training-studio .handling-panel h2{font-size:15px;margin:0 0 6px}.training-studio .handling-panel p{font-size:12px;line-height:1.45;margin:0 0 8px}.training-studio .handling-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}.training-studio .handling-row strong{grid-column:1/-1;font-size:13px}.training-studio .handling-row button{font-size:12px;padding:8px}.training-studio .handling-row button:disabled{opacity:.45;cursor:not-allowed}
+/* Shared immersive-room mobile and keyboard baseline. */
+main > aside{min-width:0;overflow-wrap:anywhere}
+button,select{min-height:44px;max-width:100%}
+button:disabled{opacity:.55;cursor:default}
+input:focus-visible,select:focus-visible,#stage canvas:focus-visible{outline:3px solid #f0ab37;outline-offset:2px}
+input[type=checkbox],input[type=radio]{min-width:20px;min-height:20px;accent-color:#147c73}
+[hidden]{display:none!important}
+.skip-link{position:absolute;top:.5rem;left:.75rem;z-index:1000;padding:.75rem;background:#102c38;color:#fff;transform:translateY(-150%);border:2px solid #f0ab37;border-radius:6px}
+.skip-link:focus{transform:none}
+@media(max-width:850px){
+ header{flex-wrap:wrap;justify-content:flex-start;gap:.5rem .85rem;overflow-wrap:anywhere}
+ header a{display:inline-flex;align-items:center;min-height:44px}
+ .flagship-lab .world,.flagship-lab.focus-lab .world{height:auto;min-height:0;display:flex;flex-direction:column;gap:.5rem;padding-bottom:.75rem}
+ .world #stage{position:relative;inset:auto;height:clamp(280px,65vw,460px);order:1;flex:none}
+ .world .overlay{position:static;order:0;padding:.5rem .65rem;gap:.35rem;min-width:0}
+ .overlay span{max-width:100%;overflow-wrap:anywhere}
+ .flagship-lab .scene-guide{position:static;transform:none;order:2;width:auto;margin:0 .65rem;max-width:100%}
+ .flagship-lab .camera{position:static;order:3;padding:0 .65rem;gap:.4rem}
+ .flagship-lab .camera button{flex:1 1 42%;white-space:normal;min-width:0;min-height:44px}
+ .world #viewer{position:static;order:2;width:auto;max-width:100%;margin:0 .65rem}
+ #viewer svg{max-width:100%;height:auto}
+ aside{padding:1rem}
+ #access button{flex:1 1 42%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
