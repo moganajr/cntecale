@@ -55,3 +55,9 @@ The student adapter now requires the authoritative response to echo the verified
 The institution has confirmed T1 = Trimester 1, T2 = Trimester 2 and T3 = Trimester 3. The CNTE-side read-only teaching decision now checks an authenticated faculty member's active assignment for the exact course, year and trimester. Legacy Semester labels do not authorize access and must be reconciled by the Registrar.
 
 The VSL connector binding validates the endpoint's minimal subject, course and term response, and binds it to the institution tenant configured by the trusted server-side connector. Neither browser tenant assertions nor legacy term labels can grant access. Live credential verification and deployment remain pending; pilot access is unchanged.
+
+## Phase 2H.4 — Permanent competency evidence foundation
+
+CNTE is the official academic record authority. Approved VSL evidence must be linked to an existing CNTE assessment and submission with an explicitly verified course, academic year, trimester, laboratory and learner subject. Pilot records are not eligible. The server-internal evidence builder validates the approved attempt and scoped verified reviewer, separates model and faculty outcomes, and produces a minimal summary with a deterministic source digest.
+
+The CNTE-side foundation attaches the summary to the existing submission, with idempotent bounded storage and no grade, enrollment or transcript mutation. The source digest is not a signature; trusted source transport, durable detailed evidence retention, immutable binding, real database testing and Registrar policy remain activation requirements.

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {buildInstitutionalEvidence} from '../live-server/institutionalEvidence.js';
+import {normalizeVerifiedPrincipal} from '../live-server/institutionalAccess.js';
+import {courseScopeKey} from '../live-server/cnteEnrollment.js';
+const now=200000,binding={verified:true,tenantId:'ciu',assessmentId:'official-assessment',submissionId:'official-submission',studentSubject:'student',course_code:'TEST 101',academic_year:'2026',term:'T1',lab:'training-engineering'};
+const courseId=courseScopeKey({code:binding.course_code,academic_year:binding.academic_year,term:binding.term});
+const faculty=normalizeVerifiedPrincipal({subject:'faculty',tenantId:'ciu',issuer:'synthetic-authority',expiresAt:now+1000,grants:[{role:'lecturer',departmentIds:[],courseIds:[courseId]}]},now);
+const attempt={id:'attempt-1',participantId:'student',lab:'training-engineering',status:'reviewed',institutionalBinding:binding,assessment:{score:100,passed:true},review:{facultyId:'faculty',decision:'approved',rubricScore:75,competencyThreshold:80,competencyMet:false,at:100000},state:{records:[{synthetic:'observation'}]},audit:[{type:'reviewed'}]};
+const result=buildInstitutionalEvidence(attempt,faculty,now);assert.equal(result.student_subject,'student');assert.equal(result.competency_met,false);assert.equal(result.model_score,100);assert.equal(result.assessment_id,'official-assessment');assert.match(result.source_digest,/^[a-f0-9]{64}$/);assert.ok(!Object.hasOwn(result,'state'));assert.ok(!JSON.stringify(result).includes('observation'));
+assert.equal(buildInstitutionalEvidence({...attempt},faculty,now).source_digest,result.source_digest);
+assert.notEqual(buildInstitutionalEvidence({...attempt,state:{records:[]}},faculty,now).source_digest,result.source_digest);
+assert.throws(()=>buildInstitutionalEvidence({...attempt,institutionalBinding:null},faculty,now),/Approved institutional/);
+assert.throws(()=>buildInstitutionalEvidence({...attempt,review:{...attempt.review,decision:'returned'}},faculty,now),/Approved institutional/);
+assert.throws(()=>buildInstitutionalEvidence({...attempt,participantId:'other'},faculty,now),/identity mismatch/);
+assert.throws(()=>buildInstitutionalEvidence({...attempt,institutionalBinding:{...binding,term:'T2'}},faculty,now),/Authorized CNTE/);
+assert.throws(()=>buildInstitutionalEvidence(attempt,faculty,now+1000),/Authorized CNTE/);
+assert.throws(()=>buildInstitutionalEvidence({...attempt,review:{...attempt.review,competencyMet:true}},faculty,now),/Invalid competency/);
+console.log('Institutional competency evidence passed: approved-only binding, exact scope, reviewer authorization, deterministic digest, minimal export and pilot exclusion.');
