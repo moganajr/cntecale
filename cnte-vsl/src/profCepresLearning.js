@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ electronics:{prompt:'What does the ideal charging time constant describe?',options:['How quickly the curve approaches its final voltage','The mass of the module','The number of observations'],correct:0,hint:'Compare time with the charging voltage.'},
  cooling:{prompt:'What does a smaller cooling rate imply for the fictional insulated vessel?',options:['It approaches room temperature more slowly','It never cools','Its mass increases'],correct:0,hint:'Compare both temperature-time curves.'},
  induction:{prompt:'What happens to the signed voltage when the virtual flux change reverses?',options:['Its sign reverses','It stays identical','It becomes mass'],correct:0,hint:'Compare the direction of flux change.'},
  fluid:{prompt:'What determines buoyant force in the ideal open tank?',options:['The weight of displaced liquid','The color of the tank','The depth alone'],correct:0,hint:'Compare displaced volume and liquid density.'},

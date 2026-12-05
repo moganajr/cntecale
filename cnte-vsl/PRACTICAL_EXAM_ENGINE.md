@@ -631,3 +631,7 @@ The physics classroom supports three fictional low-voltage coil assignments. Stu
 ### Phase 3B.9 — Synthetic cooling, insulation and thermal expansion
 
 The physics classroom supports three fictional thermal assignments. Students mount a virtual sensor, compare two ideal cooling curves, record three synthetic rod temperatures and lengths, then calculate their final cooling difference and linear expansion coefficient. The two graphs show recorded temperatures and rod extension; visual expansion is exaggerated. All data are synthetic, not real material or heating specifications. Formal server grading, faculty review and recovery use existing workflows without changing enrollment or evidence eligibility.
+
+### Phase 3B.10 — Synthetic virtual electronics
+
+The physics classroom supports three fictional low-voltage electronics assignments. Students mount a virtual module, record four diode readings, capture an ideal charging trace and estimate final forward current and time constant. The two graphs and oscilloscope-style display use synthetic data and are not real component or wiring specifications. Formal grading, faculty approval and restart recovery use existing workflows; enrollment and evidence eligibility remain unchanged.
