@@ -615,3 +615,7 @@ The physics classroom supports three fictional linear spring assignments. Studen
 ### Phase 3B.5 — Conservation and transfer of energy
 
 The physics classroom supports three fictional low-energy cart assignments. Students compare a smooth track and a dissipative track, inspect potential, kinetic, thermal and total energy along the descent, and estimate final kinetic energy and dissipated percentage. Dissipation is a synthetic fraction rather than a real friction model, and animation timing is schematic. Total energy is conserved to rounding precision throughout the virtual model. Server grading, faculty review and restart recovery are supported without changing CNTE enrollment or evidence eligibility.
+
+### Phase 3B.6 — Ideal standing waves and sound analogy
+
+The physics classroom supports three fictional media. Students mount a virtual generator, tune frequency for the first three harmonics, vary visual amplitude, record adjacent node spacing and estimate mean wave speed. The profile and interference-component graphs illustrate superposition; an optional longitudinal particle view is a schematic sound analogy, not real acoustic data or sound generation. The model is ideal and the observed half-range is not a full uncertainty budget. Server grading, faculty approval and restart recovery are supported; CNTE enrollment and evidence eligibility are unchanged.
