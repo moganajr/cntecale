@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {instructorLesson} from '../src/profCepres.js';
 import {resolveTutorTopic,answerTutorQuestion,recommendLearning,tutorTopics} from '../src/profCepresTutor.js';
-const labs=['quantitative-chemistry','gravimetry','polarimetry','chromatography','electrochemistry','spectrophotometry','refractometry','density','dilution','advanced-titration','thermal','water','introductory-titration','physics','plant','engineering','irrigation','training-engineering','training-medical','training-tvet'];
+const labs=['quantitative-chemistry','optics','gravimetry','polarimetry','chromatography','electrochemistry','spectrophotometry','refractometry','density','dilution','advanced-titration','thermal','water','introductory-titration','physics','plant','engineering','irrigation','training-engineering','training-medical','training-tvet'];
 for(const laboratory of labs){
  const lesson=instructorLesson(laboratory,{checks:{safety:true,calibration:false}},true),progress={step:0,attempts:0,answered:false};
  const answer=question=>answerTutorQuestion({laboratory,question,lesson,progress});
