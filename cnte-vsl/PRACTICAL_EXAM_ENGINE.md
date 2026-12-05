@@ -565,3 +565,11 @@ simulation only, not real machinery servicing or safety certification.
 - Criterion gap indicators group identical laboratory, label and weight definitions and report the mean scored criterion and percentage-point distance to 100. The gap is diagnostic rather than an official competency threshold.
 - Filtering by laboratory and mode applies to all QA tables and aggregate JSON export. No learner names, classroom IDs or credentials are exported; criterion labels and small cohorts should be reviewed before external sharing.
 - Scope is selected lecturer-authorized pilot classrooms, not an institution-wide identity or official academic reporting system. Tests verify calculations, exclusions, grouping, export, browser layout and role separation.
+
+### Phase 3A.1 — Synthetic sucrose refractometry
+
+The physical chemistry activity adds an interactive optical instrument, blank and teaching-standard calibration, two sample readings, cleaning between trials, concentration calculation and an observation record. Three synthetic assignments are supported. Values are illustrative teaching data, not certified calibration or real instrument performance. The displayed half-range is a repeatability indicator, not a complete uncertainty budget.
+
+Guided and independent learning remain separate from timed, server-graded examinations. Formal feedback is restricted until faculty review; approved results enter the existing assessment and competency workflows. The general chemistry classroom hosts this activity. Institutional evidence allowlisting is a separate release decision and has not been expanded here.
+
+Regression coverage includes engine cases, 3D reference drag, reload, restricted formal feedback, faculty approval, mobile learning and persistent recovery.

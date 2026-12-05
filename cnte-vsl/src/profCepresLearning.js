@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ refractometry:{prompt:'Why repeat a virtual optical measurement?',options:['To estimate repeatability','To change the reference concentration','To avoid recording observations'],correct:0,hint:'Repeated readings reveal variation in the measurement.'},
  density:{prompt:'Which two measured quantities define density?',options:['Mass and volume','Time and colour','Temperature and time'],correct:0,hint:'Density compares the mass of a sample with the space it occupies.'},
  dilution:{prompt:'In the ideal dilution model, what is conserved?',options:['The original volume','The original concentration','The amount of dissolved material'],correct:2,hint:'The volume and concentration can change while the dissolved material remains.'},
  'advanced-titration':{prompt:'Why compare repeated virtual observations?',options:['To change the assignment','To evaluate repeatability','To avoid recording evidence'],correct:1,hint:'Repeatability describes the agreement among observations.'},
