@@ -67,3 +67,7 @@ The CNTE-side foundation attaches the summary to the existing submission, with i
 CNTE's existing course assessment point totals, category weights, grade conversions and Registrar transcript rules remain authoritative. The CNTE-side internal preview requires stored approved evidence, a graded existing submission, exact course/year/trimester binding and an explicitly approved choice of faculty or model score. It reports candidate assessment points without changing grades or GPA.
 
 Official posting remains disabled. Confirm the score basis and ensure the CNTE course gradebook and participation data are explicitly trimester-isolated before any posting, including repeat-course handling. No separate grade ledger or conversion has been introduced.
+
+### Faculty-approved grade policy and trimester isolation
+
+The approved academic contribution is the faculty-reviewed practical score only. Model scores remain supporting simulation evidence; there is no automatic fallback. The CNTE-side candidate preview uses existing assessment points and the term-isolated running preview invokes CNTE's existing grade calculator and weights, rejecting missing or conflicting term scope. Official posting is still disabled until complete authoritative term records and the existing academic approval workflow are verified.
