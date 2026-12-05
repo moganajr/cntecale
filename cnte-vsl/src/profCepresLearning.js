@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ gravimetry:{prompt:'Why record empty dish mass?',options:['To determine the net sample mass','To increase the mass loss','To replace the final reading'],correct:0,hint:'Subtract the empty dish reading from the gross reading.'},
  polarimetry:{prompt:'Why observe the blank angle?',options:['To account for the baseline offset','To change the sample','To remove the need for a reference'],correct:0,hint:'The blank establishes the baseline of this synthetic scale.'},
  chromatography:{prompt:'How is Rf calculated in this synthetic chromatogram?',options:['Band distance divided by front distance','Front distance divided by band distance','Sum of both distances'],correct:0,hint:'Use the same baseline for both distances.'},
  electrochemistry:{prompt:'Can these two synthetic meter readings establish drinking-water safety?',options:['No, they illustrate only two properties','Yes, all other tests are unnecessary','Yes, if the measurements agree'],correct:0,hint:'Water safety cannot be determined from these two simulated properties.'},

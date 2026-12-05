@@ -591,3 +591,7 @@ The virtual chamber, draggable paper strip, staged animated separation and virtu
 ### Phase 3A.5 — Synthetic optical rotation and polarimetry
 
 The virtual polarimeter uses an adjustable analyzer and relative intensity model with a fictional blank and teaching reference. Three synthetic assignments support two repeated angle observations, concentration estimation and repeatability half-range. The recorded angle chart is accessible alongside the 3D instrument and buttons. These are illustrative values, not certified optical rotation or concentration measurements. Guided and independent practice are separated from server-graded examination and faculty approval; CNTE enrollment and institutional evidence eligibility are unchanged.
+
+### Phase 3A.6 — Synthetic mass-loss gravimetry
+
+The virtual analytical balance supports a teaching reference, empty dish, initial gross mass and three staged observations for fictional samples. Students estimate percentage mass loss on an initial net-mass basis and compare the final two readings. The graph shows recorded gross masses; the final stage difference is a stability indicator. A resolution-only standard uncertainty is calculated by propagating independent uniform rounding at 0.001 g through the mass-loss ratio; neither is a complete uncertainty budget. No actual drying or heating is simulated as a real-world protocol. Guided learning, server-graded exams, faculty review and restart recovery use existing workflows. CNTE enrollment and institutional evidence eligibility are unchanged.

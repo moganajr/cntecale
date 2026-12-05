@@ -53,12 +53,14 @@ import {TRAINING_LABS,TRAINING_SCENARIOS,trainingScenarioForLab,newTrainingRoom,
 export const TRAINING_ASSIGNMENTS=Object.freeze(Object.fromEntries(TRAINING_LABS.map(lab=>{const scenario=trainingScenarioForLab(lab);return [lab,Object.freeze([Object.freeze({id:lab,prompt:TRAINING_SCENARIOS[scenario].description})])]})));
 export function trainingStudentState(s){const {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose}=s;return {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose};}
 const trainingAdapters=Object.fromEntries(TRAINING_LABS.map(lab=>[lab,Object.freeze({validate:a=>{if(a.id!==lab)throw Error('Unknown applied skills assignment')},create:(a,mode)=>newTrainingRoom(trainingScenarioForLab(lab),mode==='examination'),action:(s,a,at,mode)=>{try{return applySpatialAction(lab,s,a,at,mode)}catch(e){if(mode==='examination')throw Error('Virtual action unavailable in the current state');throw e;}},assess:trainingReport})]));
+import {GRAV_CASES,newGravRoom,gravAction,gravAssessment} from '../src/gravimetryPractical.js';
 import {POLAR_CASES,newPolarRoom,polarAction,polarAssessment} from '../src/polarimetryPractical.js';
 import {CHROMA_CASES,newChromaRoom,chromaAction,chromaAssessment} from '../src/chromatographyPractical.js';
 import {ELECTRO_CASES,newElectroRoom,electroAction,electroAssessment} from '../src/electrochemistryPractical.js';
 import {SPECTRO_CASES,newSpectroRoom,spectroAction,spectroAssessment} from '../src/spectrophotometryPractical.js';
 import {REFRACTOMETRY_CASES,newRefractometryRoom,refractometryAction,refractometryAssessment} from '../src/refractometryPractical.js';
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ gravimetry:Object.freeze({validate:a=>{if(!Object.hasOwn(GRAV_CASES,a.id))throw Error('Unknown virtual sample')},create:a=>newGravRoom(a.id),action:(s,a)=>gravAction(s,a.id),assess:gravAssessment}),
  polarimetry:Object.freeze({validate:a=>{if(!Object.hasOwn(POLAR_CASES,a.id))throw Error('Unknown virtual sample')},create:a=>newPolarRoom(a.id),action:(s,a)=>polarAction(s,a.id),assess:polarAssessment}),
  chromatography:Object.freeze({validate:a=>{if(!Object.hasOwn(CHROMA_CASES,a.id))throw Error('Unknown virtual sample')},create:a=>newChromaRoom(a.id),action:(s,a)=>chromaAction(s,a.id),assess:chromaAssessment}),
  electrochemistry:Object.freeze({validate:a=>{if(!Object.hasOwn(ELECTRO_CASES,a.id))throw Error('Unknown virtual sample')},create:a=>newElectroRoom(a.id),action:(s,a)=>electroAction(s,a.id),assess:electroAssessment}),
