@@ -45,3 +45,7 @@ The adapter rechecks current approved student course references for each access 
 Before connecting the real provider, the CNTE integration owner must confirm a read-only term-scoped authorization contract that preserves repeat-course and historical-term distinctions and resolves current teaching authority. A course hub or roster that combines terms is not sufficient for all formal examination eligibility decisions. Historical approved record access after enrollment changes requires a separate Registrar policy. Existing institutional startup hold remains in effect.
 
 The implementation is an adapter foundation tested with synthetic records only. No CNTE registration data, production source code or credentials are stored in VSL. No new registration UI or database collection has been added.
+
+### Term-specific approved-course interface alignment
+
+The student adapter now requires the authoritative response to echo the verified CNTE subject, academic year and term, and every course reference must belong to that scope. The registration read is requested for the selected year and term. Mismatched responses and mixed-term references deny access. Institutional activation remains unavailable pending verified identity binding and an approved term-specific teaching authority.
