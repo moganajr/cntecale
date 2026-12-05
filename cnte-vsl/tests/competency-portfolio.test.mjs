@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {validStudent,rememberPortfolioRoom,readPortfolioRooms,forgetPortfolioRoom,portfolioRecords,summarizePortfolio,portfolioExport} from '../src/competencyPortfolio.js';
+const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+const student={role:'student',room:'ABCDEF01',token:'synthetic-token',id:'one',name:'Learner One',spatialLab:'training-engineering'};
+assert.ok(validStudent(student));assert.ok(!validStudent({...student,role:'lecturer'}));
+rememberPortfolioRoom(storage,student);rememberPortfolioRoom(storage,student);assert.equal(readPortfolioRooms(storage,student.name).length,1);assert.equal(readPortfolioRooms(storage,'Other Learner').length,0);
+const approved={attemptId:'attempt-1',learnerId:'one',learnerName:'Learner One',number:1,mode:'examination',assignment:{prompt:'Synthetic measurement'},assessment:{score:100,passed:true},review:{decision:'approved',rubricScore:90,facultyId:'Lecturer',at:1000},observations:[{}]};
+const report={schema:1,pilot:true,room:student.room,laboratory:'training-engineering',records:[approved]};
+const rows=portfolioRecords(student,report);assert.equal(rows[0].score,100);assert.equal(rows[0].facultyScore,90);assert.equal(rows[0].observationCount,1);
+assert.throws(()=>portfolioRecords(student,{...report,records:[{...approved,learnerId:'other'}]}),/Invalid approved/);
+assert.throws(()=>portfolioRecords(student,{...report,records:[{...approved,review:{...approved.review,decision:'returned'}}]}),/Invalid approved/);
+assert.throws(()=>portfolioRecords(student,{...report,records:[approved,approved]}),/Invalid approved/);
+assert.equal(summarizePortfolio(rows).mean,100);assert.equal(summarizePortfolio([]).mean,null);
+const exp=portfolioExport(student.name,rows);assert.equal(exp.institutionalIdentityVerified,false);assert.equal(exp.records[0].room,undefined);assert.ok(!JSON.stringify(exp).includes(student.token));
+forgetPortfolioRoom(storage,student.name,student.room);assert.equal(readPortfolioRooms(storage,student.name).length,0);
+console.log('Competency portfolio passed: student-scoped approval evidence, duplicate prevention, separate faculty score, privacy and export.');

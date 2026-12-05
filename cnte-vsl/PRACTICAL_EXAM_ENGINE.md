@@ -541,3 +541,11 @@ simulation only, not real machinery servicing or safety certification.
 - Counts distinguish active, awaiting review, approved and returned attempts. Approved model mean and pass rate exclude unapproved attempts; learner counts are classroom participations, not unique individuals.
 - Laboratory and mode filters apply to the displayed summary and anonymous JSON export. No named learner results, bearer credentials or classroom codes are included in the export.
 - Selected classroom credentials are held in the tab's session storage, not permanent institutional storage. Remove a room or close the tab when finished. This pilot does not establish cross-institution identity or permanent academic grades.
+
+### Student competency portfolio (Phase 2G.2)
+
+- The student portfolio obtains faculty-approved records directly from the existing role-scoped classroom report endpoint. It checks the classroom and learner identity of each record and excludes pending and returned attempts.
+- Students can explicitly collect their own authorized classroom sessions in the same browser tab. Display names are not verified institutional identifiers; the portfolio is a pilot evidence collection, not an official academic transcript.
+- Activity filters, distinct model and faculty rubric scores, review date, lecturer display name and observation counts support a printable transcript and private JSON download. Exports omit classroom credentials and room codes.
+- The tab stores selected classroom session credentials only; no named records are persisted by the portfolio. Remove the selected sessions or close the tab when finished, and do not use a shared browser tab.
+- Unit and browser acceptance tests cover approved-only records, unrelated learners, pending exclusion, multi-classroom comparison, filtering, printing, private export and role separation.
