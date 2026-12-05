@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {instructorLesson} from '../src/profCepres.js';
-for(const lab of ['quantitative-chemistry','fluid','wave','energy','spring','pendulum','incline','optics','gravimetry','polarimetry','chromatography','electrochemistry','spectrophotometry','refractometry','density','dilution','advanced-titration','thermal']){
+for(const lab of ['quantitative-chemistry','induction','fluid','wave','energy','spring','pendulum','incline','optics','gravimetry','polarimetry','chromatography','electrochemistry','spectrophotometry','refractometry','density','dilution','advanced-titration','thermal']){
  assert.equal(instructorLesson(lab,{checks:{safety:true}},false),null);
  const lesson=instructorLesson(lab,{checks:{safety:true,calibration:false}},true);
  assert.ok(lesson.title&&lesson.objective&&lesson.principle&&lesson.demo);

@@ -623,3 +623,7 @@ The physics classroom supports three fictional media. Students mount a virtual g
 ### Phase 3B.7 — Ideal open-tank hydrostatics and buoyancy
 
 The physics classroom supports three synthetic liquids. Students mount a virtual probe, record gauge pressure at three depths, compare buoyant force for two displaced volumes and estimate density from the pressure-depth slope. The buoyancy graph and predicted force illustrate Archimedes' principle. All values are fictional low-pressure open-tank observations, not real apparatus specifications. Examination recovery and faculty approval use existing workflows, without changing enrollment or evidence eligibility.
+
+### Phase 3B.8 — Ideal electromagnetic induction
+
+The physics classroom supports three fictional low-voltage coil assignments. Students mount a virtual coil, record a stationary reference, compare slow and fast approaches and a reversed magnetic-flux change, and estimate the mean flux-linkage change magnitude from signed average voltage and duration. Field loops and magnet motion are schematic, not measured fields or hardware specifications. The model uses synthetic observations, not a real electrical design. Faculty approval and restart recovery use existing workflows; enrollment and evidence eligibility are unchanged.
