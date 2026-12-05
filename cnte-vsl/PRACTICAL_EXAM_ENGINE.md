@@ -607,3 +607,7 @@ The physics classroom supports three assigned pairs of low-speed virtual cart sl
 ### Phase 3B.3 — Ideal simple pendulum
 
 The physics classroom supports three sets of three virtual pendulum lengths. Students mount a bob, observe synthetic ten-oscillation times, plot period squared against length and estimate gravity via a fit through the origin. The animation is time-compressed; the small-angle model omits air resistance and pivot friction. The half-range of individual gravity estimates is illustrative and not a full uncertainty budget. Server observations, guided practice, formal exams, faculty review and restart recovery are supported; CNTE enrollment and evidence eligibility are unchanged.
+
+### Phase 3B.4 — Ideal spring elasticity
+
+The physics classroom supports three fictional linear spring assignments. Students mount a virtual spring, capture its unloaded reference, attach and remove three low virtual loads, record extension, fit force versus extension through the origin and calculate the final elastic energy. The 3D helix changes length with the simulated load. All values are illustrative and not real component specifications. Server grading, faculty approval and recovery use existing workflows; enrollment and evidence eligibility remain unchanged.
