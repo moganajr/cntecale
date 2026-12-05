@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ histology:{prompt:'What is compared in these synthetic tissue illustrations?',options:['The arrangement of illustrated cells','A patient’s diagnosis','A live culture’s behavior'],correct:0,hint:'These are nonclinical structural diagrams.'},
  cell:{prompt:'What is the purpose of the scale on a synthetic cell diagram?',options:['Estimate illustrated width','Determine the organism’s health','Change the cell structure'],correct:0,hint:'Multiply the number of divisions by the stated unit.'},
  electronics:{prompt:'What does the ideal charging time constant describe?',options:['How quickly the curve approaches its final voltage','The mass of the module','The number of observations'],correct:0,hint:'Compare time with the charging voltage.'},
  cooling:{prompt:'What does a smaller cooling rate imply for the fictional insulated vessel?',options:['It approaches room temperature more slowly','It never cools','Its mass increases'],correct:0,hint:'Compare both temperature-time curves.'},

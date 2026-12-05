@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {HISTOLOGY_CASES,HISTOLOGY_ASSIGNMENTS,newHistologyRoom,histologyAction,histologyAnalysis,histologyAssessment,histologyStudentState} from '../src/histologyPractical.js';
+import {SPATIAL_EXAM_ADAPTERS} from '../live-server/spatialExamAdapters.js';
+import {createPracticalExamEngine,DEFAULT_RUBRIC} from '../live-server/practicalExamEngine.js';
+const steps=['ppe','mount','magnification:10','magnification:40','focus:3','measure'];
+for(const [id,c] of Object.entries(HISTOLOGY_CASES)){const s=newHistologyRoom(id);histologyAction(s,'measure');assert.equal(s.observed,false);for(const step of steps)histologyAction(s,step);assert.equal(histologyAnalysis(s).width,c.divisions*20);histologyAction(s,'classify:'+c.classification);for(const [i,label] of c.labels.entries())histologyAction(s,'identify:'+(i+1)+':'+label);histologyAction(s,'calculate:'+histologyAnalysis(s).width);histologyAction(s,'record');assert.equal(histologyAssessment(s).score,100);assert.equal(histologyStudentState(s).caseId,undefined);histologyAction(s,'record');assert.equal(s.records.length,1)}
+const wrong=newHistologyRoom();for(const step of [...steps,'classify:muscle-tissue','identify:1:nuclei','identify:2:xylem','identify:3:phloem','calculate:1','record'])histologyAction(wrong,step);assert.equal(histologyAssessment(wrong).score,35);
+let seq=0;const engine=createPracticalExamEngine({adapters:SPATIAL_EXAM_ADAPTERS,clock:()=>100000,choose:()=>3,id:()=>String(++seq)});
+engine.register({id:'histology',lab:'histology',mode:'examination',durationMinutes:10,attemptLimit:1,assignments:HISTOLOGY_ASSIGNMENTS,rubric:DEFAULT_RUBRIC});
+const a=engine.start('histology','student');assert.equal(a.assignment.id,'muscle-section');for(const action of [...steps,'classify:muscle-tissue','identify:1:fibers','identify:2:striations','identify:3:nuclei','calculate:140','record'])assert.equal(engine.perform(a.id,{id:action}).feedback,null);assert.equal(engine.submit(a.id).assessment.score,100);assert.equal(engine.review(a.id,{facultyId:'faculty',decision:'approved'}).assessment.score,100);
+console.log('Histology passed: four synthetic normal-tissue diagrams, classification, markers, scale and faculty review.');

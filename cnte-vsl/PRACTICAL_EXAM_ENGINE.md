@@ -639,3 +639,7 @@ The physics classroom supports three fictional low-voltage electronics assignmen
 ### Phase 3C.1 — Prepared synthetic cell biology diagrams
 
 The plant microscopy classroom also supports three stylized nonclinical diagrams: leaf, root and animal cell. Students mount an illustrative slide, select overview/detail and focus settings, identify three numbered structures and estimate illustrated width from scale divisions. No actual biological material, specimen preparation, diagnosis or live work is involved. The existing plant activity remains the default; faculty review and restart recovery use established workflows. Enrollment and institutional evidence eligibility are unchanged.
+
+### Phase 3C.2 — Prepared synthetic plant and animal histology
+
+The biology classroom supports four stylized normal-tissue diagrams: leaf layers, a simplified stem vascular region, epithelial sheet and muscle fibers. Students mount an illustrative slide, adjust the diagram view, classify tissue, identify numbered structures and estimate the illustrated region width. No clinical or live specimen work, processing or diagnostic interpretation is involved. Faculty review and restart recovery use existing workflows; enrollment and institutional evidence eligibility are unchanged.

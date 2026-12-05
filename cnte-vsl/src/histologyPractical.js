@@ -1,0 +1,24 @@
+/** Stylized nonclinical normal-tissue diagrams; no biological material or preparation. */
+export const HISTOLOGY_CASES=Object.freeze({'leaf-section':Object.freeze({kind:'leaf',classification:'leaf-tissue',labels:Object.freeze(['epidermis','palisade','spongy']),divisions:6}),'stem-section':Object.freeze({kind:'stem',classification:'vascular-tissue',labels:Object.freeze(['epidermis','xylem','phloem']),divisions:5}),'epithelial-sheet':Object.freeze({kind:'epithelial',classification:'epithelial-tissue',labels:Object.freeze(['epithelial-cells','nuclei','basement-layer']),divisions:4}),'muscle-section':Object.freeze({kind:'muscle',classification:'muscle-tissue',labels:Object.freeze(['fibers','striations','nuclei']),divisions:7})});
+export const HISTOLOGY_ASSIGNMENTS=Object.freeze(Object.keys(HISTOLOGY_CASES).map(id=>Object.freeze({id,prompt:'Inspect the assigned synthetic normal-tissue diagram, classify the illustrated tissue, identify three markers and calculate the illustrated region width.'})));
+const classes=['leaf-tissue','vascular-tissue','epithelial-tissue','muscle-tissue'],terms=['epidermis','palisade','spongy','xylem','phloem','epithelial-cells','nuclei','basement-layer','fibers','striations'];
+export function newHistologyRoom(id='leaf-section'){if(!Object.hasOwn(HISTOLOGY_CASES,id))throw Error('Unknown synthetic diagram');return {caseId:id,kind:HISTOLOGY_CASES[id].kind,ppe:false,mounted:false,magnification:null,focus:0,observed:false,classification:null,identifications:[null,null,null],scale:null,reported:null,records:[]}}
+export function histologyAnalysis(s){if(!s.observed||!s.scale)return null;return {width:s.scale.divisions*s.scale.unit,simulationOnly:true}}
+export function histologyAction(s,id){
+ if(typeof id!=='string'||id.length>80)throw Error('Invalid virtual action');
+ if(s.records.length)return 'Observation locked';
+ if(id==='ppe'){s.ppe=true;return 'Station prepared'}
+ if(!s.ppe)return 'Prepare station first';
+ if(id==='mount'){if(s.mounted)return 'Already mounted';s.mounted=true;return 'Prepared virtual diagram mounted'}
+ if(/^magnification:(10|40)$/.test(id)){if(!s.mounted||s.observed)return 'View unavailable';const v=Number(id.slice(14));if(v===40&&s.magnification!==10)return 'Begin with overview';s.magnification=v;s.focus=0;return 'View selected'}
+ if(/^focus:[0-4]$/.test(id)){if(!s.magnification||s.observed)return 'Focus unavailable';s.focus=Number(id.slice(6));return 'Illustrated focus adjusted'}
+ if(id==='measure'){if(s.magnification!==40||s.focus!==3||s.observed)return 'Bring diagram into clear focus';s.observed=true;s.scale={divisions:HISTOLOGY_CASES[s.caseId].divisions,unit:20};return 'Diagram observation captured'}
+ if(/^classify:[a-z-]+$/.test(id)){const v=id.slice(9);if(!s.observed||!classes.includes(v))return 'Capture diagram first';s.classification=v;return 'Classification entered'}
+ if(/^identify:[123]:[a-z-]+$/.test(id)){const [,i,term]=id.split(':');if(!s.observed||!terms.includes(term))return 'Select visible marker';s.identifications[Number(i)-1]=term;return 'Identification entered'}
+ if(/^calculate:\d{1,3}(?:\.\d{1,2})?$/.test(id)){const v=Number(id.slice(10));if(!s.observed||v>300)return 'Capture scale first';s.reported=v;return 'Width estimate entered'}
+ if(id==='record'){if(!s.observed||!s.classification||s.identifications.some(v=>!v)||s.reported===null)return 'Complete notebook';s.records.push({simulationOnly:true,diagram:s.kind,classification:s.classification,identifications:[...s.identifications],scale:{...s.scale},reported:s.reported});return 'Observation saved'}
+ throw Error('Unsupported virtual action')
+}
+export function histologyAssessment(s){const a=histologyAnalysis(s),c=HISTOLOGY_CASES[s.caseId],checks={safety:s.ppe,mount:s.mounted,focus:s.observed,classification:s.records.length===1&&s.classification===c.classification,marker1:s.records.length===1&&s.identifications[0]===c.labels[0],marker2:s.records.length===1&&s.identifications[1]===c.labels[1],marker3:s.records.length===1&&s.identifications[2]===c.labels[2],width:!!a&&s.records.length===1&&Math.abs(s.reported-a.width)<=1},weights={safety:10,mount:10,focus:15,classification:15,marker1:10,marker2:10,marker3:10,width:20};const score=Object.entries(weights).reduce((n,[k,v])=>n+(checks[k]?v:0),0);return {score,passed:score===100,checks}}
+export function histologyGuide(s){if(!s.ppe)return 'Prepare station.';if(!s.mounted)return 'Mount prepared diagram.';if(!s.observed){if(s.magnification!==40)return s.magnification===10?'Select detail.':'Select overview.';return 'Adjust illustrative focus until boundaries are clear.'}if(!s.classification)return 'Classify the normal-tissue illustration.';if(s.identifications.some(v=>!v))return 'Identify three numbered structures.';if(s.reported===null)return 'Multiply scale divisions by 20 micrometres.';return 'Save observation.'}
+export function histologyStudentState(s){const {caseId,...visible}=s;return visible}
