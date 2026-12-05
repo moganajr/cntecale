@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {qualityRoom,aggregateQuality} from '../src/qualityAnalytics.js';
+import {summarizeFacultyRoom} from '../src/facultyAssessment.js';
+const rubric=[{id:'measurement',label:'Measurement',weight:100}];
+const approved=(score,faculty,met,at)=>({status:'reviewed',assessment:{score,passed:score===100},review:{decision:'approved',rubricScore:faculty,competencyThreshold:met===null?null:80,competencyMet:met,at,criteria:faculty===null?null:{measurement:faculty}}});
+const jan=Date.UTC(2026,0,15),feb=Date.UTC(2026,1,15);
+const first={config:{lab:'training-engineering',mode:'examination',rubric},learners:[{name:'Hidden learner',attempts:[approved(100,90,true,jan),approved(50,60,false,feb),{status:'submitted',assessment:{score:99},review:null}]}]};
+const second={config:{lab:'training-tvet',mode:'examination',rubric},learners:[{name:'Hidden second learner',attempts:[approved(100,null,null,jan),{status:'reviewed',review:{decision:'returned'},assessment:{score:100}}]}]};
+const rows=[summarizeFacultyRoom('ABCDEF01',first),summarizeFacultyRoom('ABCDEF02',second)],q=aggregateQuality(rows);
+assert.equal(q.totals.approved,3);assert.equal(q.totals.facultyScored,2);assert.equal(q.totals.facultyMean,75);assert.equal(q.totals.thresholdAssessed,2);assert.equal(q.totals.competencyRate,50);assert.equal(q.totals.competencyGap,1);assert.equal(q.totals.modelMean,250/3);assert.equal(q.totals.facultyCoverage,200/3);
+assert.equal(q.disciplines.length,2);assert.equal(q.labs.length,2);assert.equal(q.trends.length,2);assert.equal(q.trends[0].approved,2);assert.equal(q.trends[1].competencyRate,0);
+assert.equal(q.criteria.length,1);assert.equal(q.criteria[0].gap,25);assert.equal(q.criteria[0].count,2);assert.ok(!JSON.stringify(q).includes('Hidden learner'));assert.ok(!JSON.stringify(q).includes('ABCDEF01'));
+assert.equal(aggregateQuality([]).totals.competencyRate,null);assert.equal(aggregateQuality([rows[1]]).totals.facultyMean,null);
+console.log('Quality analytics passed: approved-only model and faculty metrics, threshold denominators, discipline/lab comparison, monthly trends, criterion gaps and aggregate privacy.');

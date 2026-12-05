@@ -1,3 +1,4 @@
+import {qualityRoom} from './qualityAnalytics.js';
 /** Faculty dashboard: authorized classroom snapshots only. No learner identifiers retained in summaries. */
 export const FACULTY_LABS=Object.freeze({'quantitative-chemistry':'Standard solution preparation',density:'Density measurement',dilution:'Solution dilution','advanced-titration':'Repeated-trial titration',thermal:'Water calorimetry',water:'Clean-water measurement',chemistry:'Introductory titration',physics:'Physics circuits',plant:'Prepared plant microscopy',engineering:'Mechanical workshop',irrigation:'Agricultural water-flow trainer','training-engineering':'Dimensional measurement','training-medical':'Inert equipment orientation','training-tvet':'Component alignment'});
 export const FACULTY_KEY='cnte-vsl-faculty-room-list-v1';
@@ -22,7 +23,7 @@ export function summarizeFacultyRoom(room,model){
    else if(a.review?.decision==='returned')counts.returned++;
   }else throw Error('Invalid attempt status');
  }}
- return {room,lab:model.config.lab,mode:model.config.mode,persistent:!!model.persistent,...counts};
+ return {room,lab:model.config.lab,mode:model.config.mode,persistent:!!model.persistent,...counts,quality:qualityRoom(model)};
 }
 export function combineFacultyRooms(rows){
  const result={classrooms:rows.length,learners:0,attempts:0,active:0,submitted:0,approved:0,returned:0,approvedPassed:0,approvedScore:0};

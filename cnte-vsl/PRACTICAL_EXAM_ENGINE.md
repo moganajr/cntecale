@@ -557,3 +557,11 @@ simulation only, not real machinery servicing or safety certification.
 - The server computes the weighted faculty rubric score and threshold outcome. Approval confirms the review, not necessarily competency; a result below threshold is explicitly recorded as not met. The automated simulation score and pass outcome remain unchanged.
 - Legacy classrooms continue without a faculty threshold; default criteria and optional rubric scoring remain compatible. The student portfolio displays the faculty competency outcome separately.
 - Validation, threshold boundaries, weighted calculation, immutable configuration, role-scoped report, browser editing and persistent recovery are exercised by automated tests.
+
+### Academic quality assurance analytics (Phase 2G.4)
+
+- The faculty dashboard derives approved-attempt metrics from the same authorized classroom snapshots, with separate model pass rate, faculty rubric mean, rubric coverage and configured-threshold achievement.
+- Discipline and laboratory comparisons are attempt-weighted, not rankings or unique student counts. Monthly trends use UTC faculty approval dates. Missing scores and absent competency thresholds are excluded from their respective denominators.
+- Criterion gap indicators group identical laboratory, label and weight definitions and report the mean scored criterion and percentage-point distance to 100. The gap is diagnostic rather than an official competency threshold.
+- Filtering by laboratory and mode applies to all QA tables and aggregate JSON export. No learner names, classroom IDs or credentials are exported; criterion labels and small cohorts should be reviewed before external sharing.
+- Scope is selected lecturer-authorized pilot classrooms, not an institution-wide identity or official academic reporting system. Tests verify calculations, exclusions, grouping, export, browser layout and role separation.
