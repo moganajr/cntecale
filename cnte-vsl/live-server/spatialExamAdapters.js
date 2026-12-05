@@ -53,9 +53,11 @@ import {TRAINING_LABS,TRAINING_SCENARIOS,trainingScenarioForLab,newTrainingRoom,
 export const TRAINING_ASSIGNMENTS=Object.freeze(Object.fromEntries(TRAINING_LABS.map(lab=>{const scenario=trainingScenarioForLab(lab);return [lab,Object.freeze([Object.freeze({id:lab,prompt:TRAINING_SCENARIOS[scenario].description})])]})));
 export function trainingStudentState(s){const {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose}=s;return {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose};}
 const trainingAdapters=Object.fromEntries(TRAINING_LABS.map(lab=>[lab,Object.freeze({validate:a=>{if(a.id!==lab)throw Error('Unknown applied skills assignment')},create:(a,mode)=>newTrainingRoom(trainingScenarioForLab(lab),mode==='examination'),action:(s,a,at,mode)=>{try{return applySpatialAction(lab,s,a,at,mode)}catch(e){if(mode==='examination')throw Error('Virtual action unavailable in the current state');throw e;}},assess:trainingReport})]));
+import {ELECTRO_CASES,newElectroRoom,electroAction,electroAssessment} from '../src/electrochemistryPractical.js';
 import {SPECTRO_CASES,newSpectroRoom,spectroAction,spectroAssessment} from '../src/spectrophotometryPractical.js';
 import {REFRACTOMETRY_CASES,newRefractometryRoom,refractometryAction,refractometryAssessment} from '../src/refractometryPractical.js';
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ electrochemistry:Object.freeze({validate:a=>{if(!Object.hasOwn(ELECTRO_CASES,a.id))throw Error('Unknown virtual sample')},create:a=>newElectroRoom(a.id),action:(s,a)=>electroAction(s,a.id),assess:electroAssessment}),
  spectrophotometry:Object.freeze({validate:a=>{if(!Object.hasOwn(SPECTRO_CASES,a.id))throw Error('Unknown virtual sample')},create:a=>newSpectroRoom(a.id),action:(s,a)=>spectroAction(s,a.id),assess:spectroAssessment}),
  refractometry:Object.freeze({validate:a=>{if(!Object.hasOwn(REFRACTOMETRY_CASES,a.id))throw Error('Unknown virtual sample')},create:a=>newRefractometryRoom(a.id),action:(s,a)=>refractometryAction(s,a.id),assess:refractometryAssessment}),
  ...trainingAdapters,

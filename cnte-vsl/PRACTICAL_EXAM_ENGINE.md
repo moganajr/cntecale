@@ -579,3 +579,7 @@ Regression coverage includes engine cases, 3D reference drag, reload, restricted
 Three virtual food-dye assignments illustrate wavelength comparison, blank correction, three-point calibration, linear fitting through the measured blank, repeat observations and concentration estimation. The calibration plot shows only measured standards and the fitted line; derived sample analysis is restricted in formal examinations until faculty approval. The repeatability half-range is not a full uncertainty budget. All optical data are synthetic and not certified instrument measurements.
 
 The activity uses the existing quantitative chemistry classroom, faculty review, competency reporting and recovery infrastructure. CNTE enrollment and institutional evidence eligibility remain unchanged.
+
+### Phase 3A.3 — Synthetic pH and conductivity comparison
+
+The paired virtual meter station supports three synthetic samples, two pH reference checks and one conductivity reference check, repeated paired observations, probe clearing, separate means and repeatability half-ranges, graphical display and notebook recording. The data are illustrative, not certified instrument measurements or a basis for determining drinking-water safety. Guided practice remains distinct from formal server-graded exams and faculty review. Existing classroom reporting, assessment and recovery workflows are used without changing CNTE enrollment or evidence eligibility.
