@@ -619,3 +619,7 @@ The physics classroom supports three fictional low-energy cart assignments. Stud
 ### Phase 3B.6 — Ideal standing waves and sound analogy
 
 The physics classroom supports three fictional media. Students mount a virtual generator, tune frequency for the first three harmonics, vary visual amplitude, record adjacent node spacing and estimate mean wave speed. The profile and interference-component graphs illustrate superposition; an optional longitudinal particle view is a schematic sound analogy, not real acoustic data or sound generation. The model is ideal and the observed half-range is not a full uncertainty budget. Server grading, faculty approval and restart recovery are supported; CNTE enrollment and evidence eligibility are unchanged.
+
+### Phase 3B.7 — Ideal open-tank hydrostatics and buoyancy
+
+The physics classroom supports three synthetic liquids. Students mount a virtual probe, record gauge pressure at three depths, compare buoyant force for two displaced volumes and estimate density from the pressure-depth slope. The buoyancy graph and predicted force illustrate Archimedes' principle. All values are fictional low-pressure open-tank observations, not real apparatus specifications. Examination recovery and faculty approval use existing workflows, without changing enrollment or evidence eligibility.
