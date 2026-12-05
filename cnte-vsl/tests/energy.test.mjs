@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {ENERGY_CASES,ENERGY_ASSIGNMENTS,newEnergyRoom,energyAction,energyAnalysis,energyAssessment,energyStudentState} from '../src/energyPractical.js';
+import {SPATIAL_EXAM_ADAPTERS} from '../live-server/spatialExamAdapters.js';
+import {createPracticalExamEngine,DEFAULT_RUBRIC} from '../live-server/practicalExamEngine.js';
+const steps=['ppe','mount','mode:smooth','release','measure','mode:dissipative','release','measure'];
+for(const [id,c] of Object.entries(ENERGY_CASES)){const s=newEnergyRoom(id);energyAction(s,'measure');assert.equal(s.readings.length,0);for(const step of steps)energyAction(s,step);const a=energyAnalysis(s);assert.ok(Math.abs(a.dissipatedPercent-c.loss*100)<.02);assert.ok(a.smoothKinetic>a.dissipativeKinetic);for(const r of s.readings)for(const p of r.points)assert.ok(Math.abs(p.potential+p.kinetic+p.thermal-p.total)<.0002);energyAction(s,'calculate:'+a.dissipativeKinetic+':'+a.dissipatedPercent);energyAction(s,'record');assert.equal(energyAssessment(s).score,100);assert.equal(energyStudentState(s).caseId,undefined);energyAction(s,'record');assert.equal(s.records.length,1)}
+const wrong=newEnergyRoom();for(const step of [...steps,'calculate:0:0','record'])energyAction(wrong,step);assert.equal(energyAssessment(wrong).score,60);
+let seq=0;const engine=createPracticalExamEngine({adapters:SPATIAL_EXAM_ADAPTERS,clock:()=>100000,choose:()=>2,id:()=>String(++seq)});
+engine.register({id:'energy',lab:'energy',mode:'examination',durationMinutes:10,attemptLimit:1,assignments:ENERGY_ASSIGNMENTS,rubric:DEFAULT_RUBRIC});
+const a=engine.start('energy','student');assert.equal(a.assignment.id,'energy-c');const s=newEnergyRoom('energy-c');for(const action of steps){energyAction(s,action);assert.equal(engine.perform(a.id,{id:action}).feedback,null)}for(const action of ['calculate:'+energyAnalysis(s).dissipativeKinetic+':'+energyAnalysis(s).dissipatedPercent,'record'])assert.equal(engine.perform(a.id,{id:action}).feedback,null);assert.equal(engine.submit(a.id).assessment.score,100);assert.equal(engine.review(a.id,{facultyId:'faculty',decision:'approved'}).assessment.score,100);
+console.log('Energy passed: three synthetic cases, smooth/dissipative comparison, conserved energy traces and faculty review.');

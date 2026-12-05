@@ -53,6 +53,7 @@ import {TRAINING_LABS,TRAINING_SCENARIOS,trainingScenarioForLab,newTrainingRoom,
 export const TRAINING_ASSIGNMENTS=Object.freeze(Object.fromEntries(TRAINING_LABS.map(lab=>{const scenario=trainingScenarioForLab(lab);return [lab,Object.freeze([Object.freeze({id:lab,prompt:TRAINING_SCENARIOS[scenario].description})])]})));
 export function trainingStudentState(s){const {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose}=s;return {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose};}
 const trainingAdapters=Object.fromEntries(TRAINING_LABS.map(lab=>[lab,Object.freeze({validate:a=>{if(a.id!==lab)throw Error('Unknown applied skills assignment')},create:(a,mode)=>newTrainingRoom(trainingScenarioForLab(lab),mode==='examination'),action:(s,a,at,mode)=>{try{return applySpatialAction(lab,s,a,at,mode)}catch(e){if(mode==='examination')throw Error('Virtual action unavailable in the current state');throw e;}},assess:trainingReport})]));
+import {ENERGY_CASES,newEnergyRoom,energyAction,energyAssessment} from '../src/energyPractical.js';
 import {SPRING_CASES,newSpringRoom,springAction,springAssessment} from '../src/springPractical.js';
 import {PENDULUM_CASES,newPendulumRoom,pendulumAction,pendulumAssessment} from '../src/pendulumPractical.js';
 import {INCLINE_CASES,newInclineRoom,inclineAction,inclineAssessment} from '../src/inclinePractical.js';
@@ -64,6 +65,7 @@ import {ELECTRO_CASES,newElectroRoom,electroAction,electroAssessment} from '../s
 import {SPECTRO_CASES,newSpectroRoom,spectroAction,spectroAssessment} from '../src/spectrophotometryPractical.js';
 import {REFRACTOMETRY_CASES,newRefractometryRoom,refractometryAction,refractometryAssessment} from '../src/refractometryPractical.js';
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ energy:Object.freeze({validate:a=>{if(!Object.hasOwn(ENERGY_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newEnergyRoom(a.id),action:(s,a)=>energyAction(s,a.id),assess:energyAssessment}),
  spring:Object.freeze({validate:a=>{if(!Object.hasOwn(SPRING_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newSpringRoom(a.id),action:(s,a)=>springAction(s,a.id),assess:springAssessment}),
  pendulum:Object.freeze({validate:a=>{if(!Object.hasOwn(PENDULUM_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newPendulumRoom(a.id),action:(s,a)=>pendulumAction(s,a.id),assess:pendulumAssessment}),
  incline:Object.freeze({validate:a=>{if(!Object.hasOwn(INCLINE_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newInclineRoom(a.id),action:(s,a)=>inclineAction(s,a.id),assess:inclineAssessment}),

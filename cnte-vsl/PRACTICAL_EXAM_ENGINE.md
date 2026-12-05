@@ -611,3 +611,7 @@ The physics classroom supports three sets of three virtual pendulum lengths. Stu
 ### Phase 3B.4 — Ideal spring elasticity
 
 The physics classroom supports three fictional linear spring assignments. Students mount a virtual spring, capture its unloaded reference, attach and remove three low virtual loads, record extension, fit force versus extension through the origin and calculate the final elastic energy. The 3D helix changes length with the simulated load. All values are illustrative and not real component specifications. Server grading, faculty approval and recovery use existing workflows; enrollment and evidence eligibility remain unchanged.
+
+### Phase 3B.5 — Conservation and transfer of energy
+
+The physics classroom supports three fictional low-energy cart assignments. Students compare a smooth track and a dissipative track, inspect potential, kinetic, thermal and total energy along the descent, and estimate final kinetic energy and dissipated percentage. Dissipation is a synthetic fraction rather than a real friction model, and animation timing is schematic. Total energy is conserved to rounding precision throughout the virtual model. Server grading, faculty review and restart recovery are supported without changing CNTE enrollment or evidence eligibility.

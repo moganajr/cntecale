@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {learningQuestion,checkKnowledge,createLocalNarrator} from '../src/profCepresLearning.js';
-const labs=['quantitative-chemistry','spring','pendulum','incline','optics','gravimetry','polarimetry','chromatography','electrochemistry','spectrophotometry','refractometry','density','dilution','advanced-titration','thermal','water','introductory-titration','physics','plant','engineering','irrigation','training-engineering','training-medical','training-tvet'];
+const labs=['quantitative-chemistry','energy','spring','pendulum','incline','optics','gravimetry','polarimetry','chromatography','electrochemistry','spectrophotometry','refractometry','density','dilution','advanced-titration','thermal','water','introductory-titration','physics','plant','engineering','irrigation','training-engineering','training-medical','training-tvet'];
 for(const lab of labs){
  const q=learningQuestion(lab);assert.ok(q.prompt&&q.hint);assert.equal(new Set(q.options).size,3);
  for(let i=0;i<3;i++){const result=checkKnowledge(lab,i);assert.equal(result.correct,i===q.correct);assert.match(result.feedback,i===q.correct?/Correct/:/Review the concept/)}
