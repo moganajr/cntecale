@@ -13,6 +13,8 @@ import {makeClassroomState,enrollLearner,applyClassroomCommand,classroomSnapshot
 import {advanceSpatialFlow,stopSpatialFlow} from '../src/spatialClassroomCore.js';
 import {createLiveExamService} from './liveExamService.js';
 import {createExamStore} from './examStore.js';
+import {accessMode} from './institutionalAccess.js';
+const access=accessMode();
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const port=Number(process.env.PORT||8080),host=process.env.HOST||'127.0.0.1';
 const previewKey=process.env.LIVE_PREVIEW_KEY||'';
@@ -30,7 +32,7 @@ function snapshot(room){if(room.mode==='spatial'){const d=classroomSnapshot(room
 function tell(ws,data){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))}
 function announce(room){const data=snapshot(room);if(room.mode==='spatial'){for(const c of room.clients)tell(c.ws,c.role==='lecturer'?data:{type:'snapshot',room:room.code,mode:room.mode,spatialLab:room.spatialLab,spatialDemo:data.spatialDemo,spatialParticipants:data.spatialParticipants.filter(p=>p.id===c.id),assignment:room.assignment,revision:room.revision});return;}for(const c of room.clients)tell(c.ws,c.role==='lecturer'?data:{type:'snapshot',room:room.code,assignment:room.assignment,revision:room.revision,demo:room.demo,mode:room.mode,equipmentId:room.equipmentId,serviceDemo:room.serviceDemo,medicalDemo:room.medicalDemo,medicalParticipants:data.medicalParticipants.filter(p=>p.id===c.id),serviceParticipants:data.serviceParticipants.filter(p=>p.id===c.id),participants:data.participants.filter(p=>p.id===c.id),onlineCount:room.clients.size,updated:data.updated})}
 const server=http.createServer(async(req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;
- if(req.method==='GET'&&pathname==='/api/health')return reply(res,200,{status:'ok',prototype:true,rooms:rooms.size});
+ if(req.method==='GET'&&pathname==='/api/health')return reply(res,200,{status:'ok',prototype:true,rooms:rooms.size,accessMode:access.mode,institutionalIdentity:access.institutionalIdentity,officialRecords:access.officialRecords});
  if(req.method==='POST'&&pathname.startsWith('/api/rooms')&&!previewAllowed(req))return reply(res,403,{error:'Invalid classroom preview access key'});
  if(await examService.handle(req,res,pathname,decodeBody,reply))return;
  if(req.method==='POST'&&pathname==='/api/rooms'){try{if(rooms.size>=MAX_ROOMS)return reply(res,429,{error:'Server room limit reached'});const b=await decodeBody(req),name=safeName(b.name);if(name.length<2)return reply(res,400,{error:'Lecturer display name is required'});let id;do{id=code()}while(rooms.has(id)||examService.hasSession(id));const token=secret(),mode=b.mode==='spatial'?'spatial':b.mode==='equipment'?'equipment':'titration',equipmentId=EQUIPMENT[b.equipmentId]?b.equipmentId:'electrical-panel';rooms.set(id,{...makeClassroomState({mode,equipmentId,teacherName:name,spatialLab:b.spatialLab}),code:id,teacherToken:token,teacherName:name,clients:new Set(),created:Date.now()});return reply(res,201,{room:id,token,role:'lecturer',name,mode,spatialLab:rooms.get(id).spatialLab})}catch(e){return reply(res,400,{error:e.message})}}

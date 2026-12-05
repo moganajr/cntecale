@@ -1,0 +1,37 @@
+# CNTE-VSL institutional integration — Phase 2H.2 foundation
+
+**Status:** Provider-neutral policy and adapter seam implemented; pilot remains the only running mode. This document is not an authentication approval or a production release.
+
+## Identity and authorization contract
+
+The authoritative CNTE identity owner must confirm the provider, issuer, stable subject identifier, tenant identifier, credential verification flow and trusted enrollment/grant interface before connecting a real adapter. The current classroom display names, room codes and pilot credentials must never establish an official identity. The server-side resolver accepts identity verification and grant loading as separate trusted dependencies; any failure yields no principal. It does not implement credential verification itself.
+
+| Role | Allowed scope |
+|---|---|
+| Student | Join an enrolled course; own attempt action, submission and result read |
+| Lecturer | Assigned course classroom management, attempt review and course records |
+| Department head | Assigned department records and quality indicators |
+| Quality assurance officer | Institution-scoped aggregate quality indicators |
+| Administrator | Institution-scoped configuration, access administration and audit; no implicit grade review |
+
+Roles are additive only when separately authorized; every resource operation requires matching tenant and the relevant course, department or ownership scope. Resource scope comes from the trusted record repository, not an input form. A verified principal is short-lived and immutable within the server process; renewal and revocation must be implemented when the real provider is connected.
+
+## Activation hold
+
+- Default VSL_ACCESS_MODE=pilot retains existing development classroom behavior.
+- VSL_ACCESS_MODE=institutional refuses to start until real identity and enrollment integration is completed and reviewed.
+- Unknown mode also refuses startup. Health metadata identifies the pilot and explicitly reports institutional identity and official records as false.
+- No provider credentials, tenant configuration, real users or live services have been accessed or changed.
+
+## Required provider decisions
+
+1. Confirm whether CNTE's current authenticated application or an institutional identity provider is the authoritative identity service.
+2. Confirm the tenant, stable user identifier and verified role/grant sources; define course registration and lecturer assignment contracts.
+3. Provision a staging-only integration registration and synthetic fixtures through the institution's approved process. Never place secrets in the repository or chat.
+4. Define sign-in, sign-out, session expiry/revocation, enrollment withdrawal, course changes, audit and record-retention policy. Add server and browser integration tests before enabling institutional mode.
+5. Bind classroom, assessment and portfolio records to the verified subject and tenant; migrate pilot evidence only under explicit academic policy (do not silently promote it).
+6. Establish durable record storage, backups, recovery, institutional access review and controlled rollout. Official records remain disabled until these gates pass.
+
+## Acceptance evidence
+
+Synthetic unit tests exercise the resolver contract, scoped permissions, expiry and activation hold. Existing pilot integration tests verify unchanged classroom behavior and pilot health metadata. Actual provider verification, institutional enrollment, production deployment and real data migration are not covered by this milestone.
