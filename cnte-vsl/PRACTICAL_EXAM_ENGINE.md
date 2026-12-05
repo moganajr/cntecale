@@ -651,3 +651,7 @@ The biology classroom supports three fictional assignments of stylized mitotic s
 ### Phase 3C.4 — Conceptual genetics and inheritance
 
 Three invented symbolic assignments use 2×2 and 4×4 interactive Punnett squares to teach idealized probability distributions. Reference percentages are 75%, 50% and 56.25%; the scoring tolerance is 0.05 percentage points. The notebook locks on recording, and formal exam mode suppresses guidance and solved charts until faculty approval. These are abstract letter tokens, not data about actual organisms or instructions for biological manipulation. The existing biology classroom, enrollment and evidence eligibility remain unchanged.
+
+### Phase 3C.5 — Fictional ecology and population dynamics
+
+Three fixed illustrative island datasets teach sequential observation, conceptual population plateaus, percentage change, richness and Simpson diversity (1 − Σp²). The scenarios involve invented icons only, not real organisms, growth experiments or ecological forecasts. The percentage-change tolerance is 0.1 percentage points, and the diversity tolerance is 0.001. Formal attempts use the existing server-authoritative notebook, review and restart recovery. Enrollment and institutional evidence eligibility remain unchanged.

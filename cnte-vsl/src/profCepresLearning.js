@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ ecology:{prompt:'What does the stable portion of the fictional graph illustrate?',options:['A conceptual population plateau','A universal real population size','A diagnosis'],correct:0,hint:'Observe the repeated final counts.'},
  genetics:{prompt:'What does a fictional Punnett square illustrate?',options:['The distribution of symbolic outcomes','A diagnosis','A guaranteed outcome'],correct:0,hint:'Count equally likely token combinations.'},
  division:{prompt:'What does the fictional icon percentage describe?',options:['The fraction of marked icons in this grid','A measured real cell growth rate','A real diagnosis'],correct:0,hint:'The count dataset is invented for arithmetic practice.'},
  histology:{prompt:'What is compared in these synthetic tissue illustrations?',options:['The arrangement of illustrated cells','A patient’s diagnosis','A live culture’s behavior'],correct:0,hint:'These are nonclinical structural diagrams.'},
