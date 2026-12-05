@@ -7,22 +7,14 @@ export const PRACTICAL_MODES=Object.freeze({
  independent:Object.freeze({guidance:'optional',correction:true,timed:false}),
  examination:Object.freeze({guidance:'restricted',correction:false,timed:true})
 });
-export const DEFAULT_RUBRIC=Object.freeze([
- Object.freeze({id:'accuracy',label:'Scientific accuracy',weight:30}),
- Object.freeze({id:'procedure',label:'Procedural competency',weight:25}),
- Object.freeze({id:'equipment',label:'Equipment handling',weight:15}),
- Object.freeze({id:'safety',label:'Laboratory safety',weight:15}),
- Object.freeze({id:'records',label:'Experimental records and interpretation',weight:15})
-]);
+import {validateRubric} from '../src/assessmentRubrics.js';
+export {DEFAULT_RUBRIC} from '../src/assessmentRubrics.js';
 const copy=value=>structuredClone(value);
 function text(value,label,max=120){if(typeof value!=='string'||!value.trim()||value.length>max)throw Error('Invalid '+label);return value.trim()}
 function integer(value,label,min,max){if(!Number.isSafeInteger(value)||value<min||value>max)throw Error('Invalid '+label);return value}
-function rubric(value){
- if(value==null)return null;
- if(!Array.isArray(value)||!value.length||value.length>30)throw Error('Invalid rubric');
- const rows=value.map(r=>({id:text(r.id,'criterion ID'),label:text(r.label,'criterion label'),weight:integer(r.weight,'criterion weight',1,100)}));
- if(new Set(rows.map(r=>r.id)).size!==rows.length||rows.reduce((sum,r)=>sum+r.weight,0)!==100)throw Error('Rubric requires unique criteria totaling 100');
- return rows;
+function rubric(value,threshold){
+ if(value==null){if(threshold!=null)throw Error('Competency threshold requires a rubric');return null;}
+ return validateRubric(value,threshold??null);
 }
 export function createPracticalExamEngine({adapters,clock=Date.now,choose=randomInt,id=randomUUID,restored=null}={}){
  if(!adapters||typeof adapters!=='object')throw Error('Laboratory adapters required');
@@ -51,7 +43,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
   const formal=mode==='examination';
   const c={id:key,lab,mode,assignments,durationMinutes:formal?integer(input.durationMinutes,'duration',1,480):null,
    attemptLimit:formal?integer(input.attemptLimit,'attempt limit',1,20):null,
-   rubric:rubric(input.rubric)};
+   rubric:rubric(input.rubric,input.rubricThreshold),rubricThreshold:input.rubricThreshold??null};
   configs.set(key,c);revision++;return copy(c);
  }
  function start(key,participantId,{extraMinutes=0}={}){
@@ -99,13 +91,14 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
   const reviewer=text(facultyId,'faculty ID');
   if(!['approved','returned'].includes(decision))throw Error('Invalid review decision');
   if(typeof comment!=='string'||comment.length>2000)throw Error('Invalid review comment');
-  const r=config(a.examId).rubric;let rubricScore=null;
+  const c=config(a.examId),r=c.rubric,threshold=c.rubricThreshold??null;let rubricScore=null;
   if(criteria!==null){
    if(!r||typeof criteria!=='object'||Object.keys(criteria).length!==r.length)throw Error('Invalid rubric scores');
    rubricScore=r.reduce((sum,row)=>{if(!Object.hasOwn(criteria,row.id))throw Error('Missing criterion score');return sum+integer(criteria[row.id],'criterion score',0,100)*row.weight/100},0);
    rubricScore=Math.round(rubricScore*100)/100;
   }
-  a.review={facultyId:reviewer,decision,comment,criteria:copy(criteria),rubricScore,at};
+  if(threshold!==null&&decision==='approved'&&rubricScore===null)throw Error('Complete all configured rubric scores before approving');
+  a.review={facultyId:reviewer,decision,comment,criteria:copy(criteria),rubricScore,at,...(threshold!==null?{competencyThreshold:threshold,competencyMet:rubricScore===null?null:rubricScore>=threshold}:{})};
   a.status='reviewed';event(a,'reviewed',at,{decision});revision++;return copy(a);
  }
  return Object.freeze({register,start,perform,submit,inspect,tick,review,revision:()=>revision,snapshot:()=>copy({schema:1,revision,configs:[...configs.values()],attempts:[...attempts.values()]})});

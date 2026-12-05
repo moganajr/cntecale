@@ -47,7 +47,7 @@ export function createLiveExamService({getRoom,clock=Date.now,roomLifetimeMs=4*6
  }
  const readAttempt=id=>id?engine.inspect(id):null;
  const teacherView=s=>({config:s.config,serverTime:clock(),persistent:!!store,learners:s.room.learners.map(u=>({id:u.id,name:u.name,extraMinutes:s.extra.get(u.id)||0,attempts:(s.attempts.get(u.id)||[]).map(readAttempt)}))});
- const studentView=(s,id)=>({laboratory:s.config.lab,mode:s.config.mode,policy:PRACTICAL_MODES[s.config.mode],durationMinutes:s.config.durationMinutes,attemptLimit:s.config.attemptLimit,persistent:!!store,attempt:((a)=>a?project(a):null)(readAttempt(s.attempts.get(id)?.at(-1)))});
+ const studentView=(s,id)=>({laboratory:s.config.lab,mode:s.config.mode,policy:PRACTICAL_MODES[s.config.mode],rubric:s.config.rubric,rubricThreshold:s.config.rubricThreshold??null,durationMinutes:s.config.durationMinutes,attemptLimit:s.config.attemptLimit,persistent:!!store,attempt:((a)=>a?project(a):null)(readAttempt(s.attempts.get(id)?.at(-1)))});
  function report(s,actor){
   const records=[];
   for(const learner of s.room.learners){
@@ -57,7 +57,7 @@ export function createLiveExamService({getRoom,clock=Date.now,roomLifetimeMs=4*6
     records.push({attemptId:a.id,learnerId:learner.id,learnerName:learner.name,number:a.number,mode:a.mode,assignment:a.assignment,startedAt:a.startedAt,submittedAt:a.submittedAt,submissionReason:a.submissionReason,assessment:a.assessment,review:a.review,observations:a.state.records,...(['physics','plant','engineering','irrigation'].includes(a.lab)?{interpretation:a.state.notes}:{})});
    }
   }
-  return {schema:1,pilot:true,room:s.room.code,laboratory:s.config.lab,generatedAt:clock(),records};
+  return {schema:1,pilot:true,room:s.room.code,laboratory:s.config.lab,rubric:s.config.rubric,rubricThreshold:s.config.rubricThreshold??null,generatedAt:clock(),records};
  }
  async function handle(req,res,pathname,decodeBody,reply){
   const match=/^\/api\/rooms\/([A-F0-9]{8})\/exam(?:\/(start|action|submit|review|accommodation|report))?$/.exec(pathname);
@@ -83,7 +83,7 @@ export function createLiveExamService({getRoom,clock=Date.now,roomLifetimeMs=4*6
     if(sessions.has(key))throw Error('An examination is already configured');
     if(!liveRoom)throw Error('Classroom unavailable');
     const lab=b.activity??liveRoom.spatialLab;if(['water','chemistry','physics','plant','engineering','irrigation',...Object.keys(TRAINING_ASSIGNMENTS)].includes(liveRoom.spatialLab)?lab!==liveRoom.spatialLab:!['quantitative-chemistry','density','dilution','advanced-titration','thermal'].includes(lab))throw Error('Unsupported practical for this classroom');
-    const config=engine.register({id:key,lab,mode:b.mode,durationMinutes:b.durationMinutes,attemptLimit:b.attemptLimit,assignments:lab==='density'?DENSITY_ASSIGNMENTS:lab==='dilution'?DILUTION_ASSIGNMENTS:lab==='advanced-titration'?TITRATION_ASSIGNMENTS:lab==='thermal'?THERMAL_ASSIGNMENTS:lab==='water'?WATER_ASSIGNMENTS:lab==='chemistry'?INTRO_TITRATION_ASSIGNMENTS:lab==='physics'?PHYSICS_ASSIGNMENTS:lab==='plant'?PLANT_ASSIGNMENTS:lab==='engineering'?GEAR_ASSIGNMENTS:lab==='irrigation'?IRRIGATION_ASSIGNMENTS:TRAINING_ASSIGNMENTS[lab]??[assignment],rubric:DEFAULT_RUBRIC});
+    const config=engine.register({id:key,lab,mode:b.mode,durationMinutes:b.durationMinutes,attemptLimit:b.attemptLimit,assignments:lab==='density'?DENSITY_ASSIGNMENTS:lab==='dilution'?DILUTION_ASSIGNMENTS:lab==='advanced-titration'?TITRATION_ASSIGNMENTS:lab==='thermal'?THERMAL_ASSIGNMENTS:lab==='water'?WATER_ASSIGNMENTS:lab==='chemistry'?INTRO_TITRATION_ASSIGNMENTS:lab==='physics'?PHYSICS_ASSIGNMENTS:lab==='plant'?PLANT_ASSIGNMENTS:lab==='engineering'?GEAR_ASSIGNMENTS:lab==='irrigation'?IRRIGATION_ASSIGNMENTS:TRAINING_ASSIGNMENTS[lab]??[assignment],rubric:b.rubric===undefined?DEFAULT_RUBRIC:b.rubric,rubricThreshold:b.rubricThreshold??null});
     const created={config,room:roomRecord(liveRoom),attempts:new Map(),extra:new Map()};sessions.set(key,created);dirty=true;return send(201,teacherView(created));
    }
    if(!session)throw Error('Lecturer must configure an examination first');

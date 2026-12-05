@@ -1,4 +1,5 @@
 import {chemistryGuide} from './generalChemistryGuide.js';
+import {DEFAULT_RUBRIC,suggestedRubric,validateRubric} from './assessmentRubrics.js';
 import {TRAINING_LABS,trainingScenarioForLab} from './trainingRoomState.js';
 const $=id=>document.getElementById(id);
 let identity;try{identity=JSON.parse(sessionStorage.getItem('cnte-vsl-spatial-session')||'null')}catch{}
@@ -10,6 +11,13 @@ const status=text=>{$('status').textContent=text};
 function node(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n}
 function button(label,fn){const b=node('button',label);b.type='button';b.onclick=fn;return b}
 function input(label,type='text',value=''){const wrapper=node('label',label),field=node('input');field.type=type;field.value=value;wrapper.append(field);return {wrapper,field}}
+let rubricRows=DEFAULT_RUBRIC.map(r=>({...r})),criterionSeq=0;
+function rubricTotal(){const fields=[...$('rubricRows').querySelectorAll('[data-weight]')],sum=fields.reduce((n,f)=>n+(Number(f.value)||0),0);$('rubricTotal').textContent='Total weight: '+sum+'% (must equal 100%).';}
+function collectRubric(){return [...$('rubricRows').children].map(row=>({id:row.dataset.id,label:row.querySelector('[data-label]').value,weight:row.querySelector('[data-weight]').valueAsNumber}));}
+function editRubric(rows){rubricRows=rows;$('rubricRows').replaceChildren();for(const criterion of rows){const row=node('div');row.dataset.id=criterion.id;const label=input('Criterion label','text',criterion.label),weight=input('Weight (%)','number',String(criterion.weight));label.field.dataset.label='1';label.field.maxLength=120;label.field.required=true;weight.field.dataset.weight='1';weight.field.min=1;weight.field.max=100;weight.field.step=1;weight.field.required=true;weight.field.oninput=rubricTotal;row.append(label.wrapper,weight.wrapper,button('Remove criterion',()=>{editRubric(collectRubric().filter(r=>r.id!==criterion.id))}));$('rubricRows').append(row)}rubricTotal();}
+$('addCriterion').onclick=()=>{const rows=collectRubric();if(rows.length>=30){status('Maximum 30 criteria.');return}let id;do{id='custom-'+(++criterionSeq)}while(rows.some(r=>r.id===id));editRubric([...rows,{id,label:'New criterion',weight:1}])};
+$('suggestRubric').onclick=()=>editRubric(suggestedRubric($('activity').value));$('resetRubric').onclick=()=>editRubric(DEFAULT_RUBRIC.map(r=>({...r})));editRubric(rubricRows);
+function showRubric(host,rows,threshold){host.replaceChildren();if(!rows?.length)return;host.append(node('h3','Configured faculty rubric'));const list=node('ul');for(const r of rows)list.append(node('li',r.label+' — '+r.weight+'%'));host.append(list,node('p',threshold==null?'No competency threshold configured.':'Competency threshold: '+threshold+'%'))}
 async function request(operation='',body){
  const headers={Authorization:'Bearer '+identity.token};
  if(body!==undefined)headers['Content-Type']='application/json';
@@ -33,6 +41,7 @@ function timer(){
 function teacherView(){
  $('configure').hidden=!!model.config;$('faculty').hidden=!model.config;
  if(!model.config)return;
+ showRubric($('lockedRubric'),model.config.rubric,model.config.rubricThreshold);
  $('title').textContent='Lecturer · '+model.config.mode;
  const roster=$('roster');roster.replaceChildren();
  for(const learner of model.learners){
@@ -44,12 +53,13 @@ function teacherView(){
   if(!learner.attempts.length)row.append(node('p','No attempts yet.'));
   for(const a of learner.attempts){
    row.append(node('p','Attempt '+a.number+' · '+a.status+(a.assessment?' · model score '+a.assessment.score+'/100':'')));
+   if(a.review?.competencyMet!=null)row.append(node('p',a.review.competencyMet?'Faculty competency threshold met':'Faculty competency threshold not met'));
    if(a.review)row.append(node('p',a.review.decision+' · '+(a.review.rubricScore??'No rubric score')+' · '+a.review.comment));
    if(a.status==='submitted'){
     const comment=input('Review comment'),scores={};
     row.append(comment.wrapper);
     for(const criterion of model.config.rubric||[]){const {wrapper,field}=input(criterion.label+' ('+criterion.weight+'%)','number');field.min=0;field.max=100;scores[criterion.id]=field;row.append(wrapper)}
-    const review=decision=>{const pairs=Object.entries(scores),filled=pairs.filter(([,f])=>f.value!=='');if(filled.length&&filled.length!==pairs.length){status('Enter all rubric scores or leave all blank.');return}run('review',{studentId:learner.id,attemptId:a.id,decision,comment:comment.field.value,criteria:filled.length?Object.fromEntries(pairs.map(([id,f])=>[id,f.valueAsNumber])):null})};
+    const review=decision=>{const pairs=Object.entries(scores),filled=pairs.filter(([,f])=>f.value!=='');if(decision==='approved'&&model.config.rubricThreshold!=null&&filled.length!==pairs.length){status('Complete all rubric scores before approving.');return}if(filled.length&&filled.length!==pairs.length){status('Enter all rubric scores or leave all blank.');return}run('review',{studentId:learner.id,attemptId:a.id,decision,comment:comment.field.value,criteria:filled.length?Object.fromEntries(pairs.map(([id,f])=>[id,f.valueAsNumber])):null})};
     row.append(button('Approve attempt',()=>review('approved')),button('Return for review',()=>review('returned')));
    }
   }
@@ -57,7 +67,7 @@ function teacherView(){
  }
 }
 function studentView(){
- $('learner').hidden=false;
+ $('learner').hidden=false;showRubric($('studentRubric'),model.rubric,model.rubricThreshold);
  if(model.configured===false){$('immersiveLink').hidden=true;$('assignment').textContent='Waiting for lecturer configuration.';$('start').disabled=true;$('controls').hidden=true;return}
  const a=model.attempt,active=a?.status==='active',densityLab=['density','dilution','advanced-titration','thermal','water','chemistry','physics','plant','engineering','irrigation',...TRAINING_LABS].includes(model.laboratory);
  $('immersiveLink').hidden=false;$('immersiveLink').href=TRAINING_LABS.includes(model.laboratory)?'training-room.html?exam=1&scenario='+trainingScenarioForLab(model.laboratory):model.laboratory==='irrigation'?'irrigation-room.html?exam=1':model.laboratory==='engineering'?'gear-room.html?exam=1':model.laboratory==='plant'?'plant-room.html?exam=1':model.laboratory==='physics'?'physics-room.html?exam=1':model.laboratory==='chemistry'?'titration-room.html?exam=1':model.laboratory==='water'?'room.html?exam=1':model.laboratory==='thermal'?'thermal-room.html?exam=1':model.laboratory==='advanced-titration'?'advanced-titration-room.html?exam=1':model.laboratory==='dilution'?'dilution-room.html?exam=1':densityLab?'density-room.html?exam=1':'general-chemistry-room.html?exam=1';$('immersiveLink').textContent=TRAINING_LABS.includes(model.laboratory)?'Open applied skills studio':model.laboratory==='irrigation'?'Open agricultural water-flow trainer':model.laboratory==='engineering'?'Open mechanical workshop':model.laboratory==='plant'?'Open prepared plant microscopy':model.laboratory==='physics'?'Open physics circuit comparison':model.laboratory==='chemistry'?'Open introductory titration practical':model.laboratory==='water'?'Open clean-water measurement practical':model.laboratory==='thermal'?'Open water calorimetry':model.laboratory==='advanced-titration'?'Open repeated-trial titration':model.laboratory==='dilution'?'Open dilution practical':densityLab?'Open density measurement practical':'Open immersive 3D practical';
@@ -70,7 +80,7 @@ function studentView(){
  timer();
 }
 function render(){if(identity.role==='lecturer')teacherView();else studentView();$('storageStatus').textContent=model.configured===false?'No examination configured.':model.persistent?'Durable pilot storage enabled.':'Temporary pilot storage only.';$('exportApproved').hidden=model.configured===false}
-$('configure').onsubmit=e=>{e.preventDefault();run('',{activity:$('activity').value,mode:$('mode').value,durationMinutes:$('duration').valueAsNumber,attemptLimit:$('limit').valueAsNumber})};
+$('configure').onsubmit=e=>{e.preventDefault();try{const threshold=$('rubricThreshold').value===''?null:$('rubricThreshold').valueAsNumber,rubric=validateRubric(collectRubric(),threshold);run('',{activity:$('activity').value,mode:$('mode').value,durationMinutes:$('duration').valueAsNumber,attemptLimit:$('limit').valueAsNumber,rubric,rubricThreshold:threshold})}catch(err){status(err.message)}};
 $('exportApproved').onclick=async()=>{try{const report=await request('report');if(!report.records.length){status('No faculty-approved records to export.');return}const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='cnte-vsl-approved-examination.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Approved report prepared.')}catch(e){status(e.message)}};
 $('refresh').onclick=()=>run();$('start').onclick=()=>run('start',{});$('submit').onclick=()=>{if(confirm('Submit and lock this practical?'))run('submit',{})};$('showGuide').onchange=()=>{if(model)studentView()};
 for(const b of document.querySelectorAll('[data-act]'))b.onclick=()=>{let actionId=b.dataset.act;if(actionId==='calibrate')actionId+=':'+$('reference').valueAsNumber;if(actionId==='weigh')actionId+=':'+$('reagent').value+':'+$('mass').valueAsNumber;if(actionId==='meniscus')actionId+=':'+$('volume').valueAsNumber+':'+$('eyeLevel').checked;run('action',{actionId})};

@@ -549,3 +549,11 @@ simulation only, not real machinery servicing or safety certification.
 - Activity filters, distinct model and faculty rubric scores, review date, lecturer display name and observation counts support a printable transcript and private JSON download. Exports omit classroom credentials and room codes.
 - The tab stores selected classroom session credentials only; no named records are persisted by the portfolio. Remove the selected sessions or close the tab when finished, and do not use a shared browser tab.
 - Unit and browser acceptance tests cover approved-only records, unrelated learners, pending exclusion, multi-classroom comparison, filtering, printing, private export and role separation.
+
+### Configurable competency assessment rubrics (Phase 2G.3)
+
+- Lecturers configure 1–30 criterion labels and whole-number weights totaling 100 before registering a practical. Activity suggestions and standard defaults are available; configured criteria are immutable for that classroom.
+- Optional competency threshold (1–100) is disclosed to learners, stored with the examination and included in approved reports. When configured, approval requires scores for every criterion.
+- The server computes the weighted faculty rubric score and threshold outcome. Approval confirms the review, not necessarily competency; a result below threshold is explicitly recorded as not met. The automated simulation score and pass outcome remain unchanged.
+- Legacy classrooms continue without a faculty threshold; default criteria and optional rubric scoring remain compatible. The student portfolio displays the faculty competency outcome separately.
+- Validation, threshold boundaries, weighted calculation, immutable configuration, role-scoped report, browser editing and persistent recovery are exercised by automated tests.
