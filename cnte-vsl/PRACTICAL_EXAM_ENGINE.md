@@ -573,3 +573,9 @@ The physical chemistry activity adds an interactive optical instrument, blank an
 Guided and independent learning remain separate from timed, server-graded examinations. Formal feedback is restricted until faculty review; approved results enter the existing assessment and competency workflows. The general chemistry classroom hosts this activity. Institutional evidence allowlisting is a separate release decision and has not been expanded here.
 
 Regression coverage includes engine cases, 3D reference drag, reload, restricted formal feedback, faculty approval, mobile learning and persistent recovery.
+
+### Phase 3A.2 — Synthetic visible-light spectrophotometry
+
+Three virtual food-dye assignments illustrate wavelength comparison, blank correction, three-point calibration, linear fitting through the measured blank, repeat observations and concentration estimation. The calibration plot shows only measured standards and the fitted line; derived sample analysis is restricted in formal examinations until faculty approval. The repeatability half-range is not a full uncertainty budget. All optical data are synthetic and not certified instrument measurements.
+
+The activity uses the existing quantitative chemistry classroom, faculty review, competency reporting and recovery infrastructure. CNTE enrollment and institutional evidence eligibility remain unchanged.
