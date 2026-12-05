@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ pendulum:{prompt:'Why plot period squared against length?',options:['The ideal relationship is linear','It removes the need for measurements','The period is independent of length'],correct:0,hint:'The slope of the line relates to gravity.'},
  incline:{prompt:'What does the slope of a velocity-time graph represent?',options:['Acceleration','Distance alone','Mass'],correct:0,hint:'Acceleration is the change in velocity per unit time.'},
  optics:{prompt:'What indicates a sharp virtual image?',options:['The two displayed rays converge at the screen','The screen is farthest from the object','The object distance is zero'],correct:0,hint:'Compare the two ray endpoints.'},
  gravimetry:{prompt:'Why record empty dish mass?',options:['To determine the net sample mass','To increase the mass loss','To replace the final reading'],correct:0,hint:'Subtract the empty dish reading from the gross reading.'},

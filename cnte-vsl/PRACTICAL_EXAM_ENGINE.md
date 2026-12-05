@@ -603,3 +603,7 @@ The physics classroom now supports two converging-lens assignments and one conca
 ### Phase 3B.2 — Ideal inclined-plane motion
 
 The physics classroom supports three assigned pairs of low-speed virtual cart slopes. Students position a draggable cart, observe simulated one-metre motion and timing-gate readings, compare velocity-time traces and estimate acceleration from displacement and elapsed time. The ideal model omits friction and rotational inertia. Animated motion is illustrative; server-side observations are deterministic and recovered after restart. Guided learning, formal exams and faculty review remain separate. CNTE enrollment and evidence eligibility are unchanged.
+
+### Phase 3B.3 — Ideal simple pendulum
+
+The physics classroom supports three sets of three virtual pendulum lengths. Students mount a bob, observe synthetic ten-oscillation times, plot period squared against length and estimate gravity via a fit through the origin. The animation is time-compressed; the small-angle model omits air resistance and pivot friction. The half-range of individual gravity estimates is illustrative and not a full uncertainty budget. Server observations, guided practice, formal exams, faculty review and restart recovery are supported; CNTE enrollment and evidence eligibility are unchanged.
