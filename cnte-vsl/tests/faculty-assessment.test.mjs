@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {FACULTY_KEY,validFacultyIdentity,rememberFacultyRoom,readFacultyRooms,forgetFacultyRoom,summarizeFacultyRoom,combineFacultyRooms} from '../src/facultyAssessment.js';
+const memory=new Map(),storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+const lecturer={role:'lecturer',room:'ABCDEF01',token:'synthetic-lecturer',spatialLab:'training-engineering'},student={...lecturer,role:'student'};
+assert.equal(validFacultyIdentity(lecturer),true);assert.equal(validFacultyIdentity(student),false);assert.throws(()=>rememberFacultyRoom(storage,student),/lecturer/);
+rememberFacultyRoom(storage,lecturer);rememberFacultyRoom(storage,lecturer);assert.equal(readFacultyRooms(storage).length,1);
+rememberFacultyRoom(storage,{...lecturer,room:'ABCDEF02'});assert.equal(readFacultyRooms(storage).length,2);forgetFacultyRoom(storage,lecturer.room);assert.equal(readFacultyRooms(storage).length,1);assert.ok(memory.has(FACULTY_KEY));
+const approved=(score,passed)=>({status:'reviewed',assessment:{score,passed},review:{decision:'approved'}});
+const r=summarizeFacultyRoom('ABCDEF01',{config:{lab:'training-engineering',mode:'examination'},persistent:true,learners:[{name:'Private learner',id:'learner-1',attempts:[approved(100,true),{status:'active'},{status:'submitted',assessment:{score:80,passed:false}},{status:'reviewed',review:{decision:'returned'},assessment:{score:90,passed:true}}]}]});
+const t=summarizeFacultyRoom('ABCDEF02',{config:{lab:'training-tvet',mode:'guided'},learners:[{name:'Other learner',attempts:[approved(50,false)]}]});
+assert.equal(r.approved,1);assert.equal(r.submitted,1);assert.equal(r.returned,1);assert.equal(r.active,1);
+const s=combineFacultyRooms([r,t]);assert.equal(s.classrooms,2);assert.equal(s.attempts,5);assert.equal(s.mean,75);assert.equal(s.passRate,50);assert.equal(s.learners,2);
+assert.equal(combineFacultyRooms([]).mean,null);assert.equal(combineFacultyRooms([]).passRate,null);assert.ok(!JSON.stringify([r,t]).includes('Private learner'));assert.ok(!JSON.stringify([r,t]).includes('learner-1'));
+assert.throws(()=>summarizeFacultyRoom('ABCDEF01',{attempt:{status:'active'}}),/configuration/);
+console.log('Faculty dashboard passed: authorized session collection, deduplication, approved-only metrics, pending counts, filters and anonymous summaries.');

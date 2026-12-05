@@ -533,3 +533,11 @@ simulation only, not real machinery servicing or safety certification.
 - Formal rooms disable scenario switching, reset and local report export, hide the teaching/progress panels, and use neutral visual indicators. The unrelated ungraded handling rehearsal is omitted from the exam.
 - Model tests cover correct and incorrect responses, duplicate prevention, guided practice and locking. Mobile browser tests cover all three scenarios, saved evidence, reload, faculty approval and authorized report export. Recovery verifies persisted readings and original deadline.
 - Models are stylized educational exercises only: no clinical operation, actual equipment tolerances or physical competency certification.
+
+### Unified faculty assessment dashboard (Phase 2G.1)
+
+- A lecturer can explicitly add authorized classroom sessions in the same tab and combine live examination summaries across the supported laboratories. Current classroom review remains in the existing practical examination page.
+- Fetches use each classroom's existing lecturer authorization. Unavailable or unconfigured rooms are identified; a student view does not load faculty summaries.
+- Counts distinguish active, awaiting review, approved and returned attempts. Approved model mean and pass rate exclude unapproved attempts; learner counts are classroom participations, not unique individuals.
+- Laboratory and mode filters apply to the displayed summary and anonymous JSON export. No named learner results, bearer credentials or classroom codes are included in the export.
+- Selected classroom credentials are held in the tab's session storage, not permanent institutional storage. Remove a room or close the tab when finished. This pilot does not establish cross-institution identity or permanent academic grades.
