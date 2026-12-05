@@ -599,3 +599,7 @@ The virtual analytical balance supports a teaching reference, empty dish, initia
 ### Phase 3B.1 — Ideal geometrical optics
 
 The physics classroom now supports two converging-lens assignments and one concave-mirror assignment. A virtual element can be mounted, two object distances selected and the screen adjusted in 0.1 cm steps. The paraxial diagram displays the ray endpoints on the movable screen; the reflected path is unfolded for the mirror. Students record two sharp-image observations, calculate mean focal length and first-trial magnification magnitude, and compare the focal-length half-range. All light and measurements are virtual; this is not a real optical instrument specification. Formal assessment remains restricted to the physics classroom, with existing faculty review and recovery. CNTE institutional evidence eligibility is unchanged.
+
+### Phase 3B.2 — Ideal inclined-plane motion
+
+The physics classroom supports three assigned pairs of low-speed virtual cart slopes. Students position a draggable cart, observe simulated one-metre motion and timing-gate readings, compare velocity-time traces and estimate acceleration from displacement and elapsed time. The ideal model omits friction and rotational inertia. Animated motion is illustrative; server-side observations are deterministic and recovered after restart. Guided learning, formal exams and faculty review remain separate. CNTE enrollment and evidence eligibility are unchanged.
