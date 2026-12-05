@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {normalizeVerifiedPrincipal} from '../live-server/institutionalAccess.js';
+import {courseScopeKey,approvedCourseReferences,createCnteEnrollmentAccess} from '../live-server/cnteEnrollment.js';
+const now=100000,scope={tenantId:'ciu',code:'TEST 101',academic_year:'2026',term:'T1',studentSubject:'student'};
+const key=courseScopeKey(scope),next={...scope,term:'T2'},past={...scope,academic_year:'2025'};
+assert.equal(courseScopeKey({...scope,code:'test   101'}),key);assert.notEqual(courseScopeKey(next),key);assert.notEqual(courseScopeKey(past),key);
+const principal=(subject,role)=>normalizeVerifiedPrincipal({subject,tenantId:'ciu',issuer:'synthetic-authority',expiresAt:now+1000,grants:[{role,departmentIds:[],courseIds:[key,courseScopeKey(next),courseScopeKey(past)]}]},now);
+const student=principal('student','student'),teacher=principal('teacher','lecturer');
+let response={courses:[{code:'TEST  101',academic_year:'2026',term:'T1'}],total:1},decision={authorized:true,subject:'teacher',tenantId:'ciu',code:'TEST 101',academic_year:'2026',term:'T1'},called=0;
+const adapter=createCnteEnrollmentAccess({clock:()=>now,loadApprovedCourses:async({subject})=>{assert.equal(subject,'student');called++;if(response===null)throw Error('unavailable');return response},loadTeachingDecision:async({subject})=>{assert.equal(subject,'teacher');return decision}});
+assert.ok(await adapter.studentAccess(student,'attempt.start',scope));assert.ok(!await adapter.studentAccess(student,'attempt.start',next));assert.ok(!await adapter.studentAccess(student,'attempt.start',past));assert.ok(!await adapter.studentAccess(student,'attempt.start',{...scope,studentSubject:'other'}));
+assert.ok(!await adapter.studentAccess(student,'attempt.start',{...scope,tenantId:'elsewhere'}));assert.ok(!await adapter.studentAccess(teacher,'attempt.review',scope));assert.ok(called>=3);
+response={courses:[],total:0};assert.ok(!await adapter.studentAccess(student,'attempt.start',scope));response=null;assert.ok(!await adapter.studentAccess(student,'attempt.start',scope));
+assert.throws(()=>approvedCourseReferences({courses:[scope,scope],total:2}),/Duplicate/);assert.throws(()=>approvedCourseReferences({courses:[{...scope,status:'pending'}],total:1}),/Non-approved/);
+assert.ok(await adapter.lecturerAccess(teacher,'attempt.review',scope));assert.ok(!await adapter.lecturerAccess(teacher,'attempt.review',next));decision={...decision,authorized:false};assert.ok(!await adapter.lecturerAccess(teacher,'attempt.review',scope));assert.ok(!await adapter.lecturerAccess(student,'attempt.review',scope));
+assert.throws(()=>createCnteEnrollmentAccess({}),/authority required/);
+console.log('CNTE enrollment adapter passed: approved-only course references, exact academic year and term, own student scope, assigned lecturer decision and unavailable-source denial.');

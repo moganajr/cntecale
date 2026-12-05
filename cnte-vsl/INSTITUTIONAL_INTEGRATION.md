@@ -35,3 +35,13 @@ Roles are additive only when separately authorized; every resource operation req
 ## Acceptance evidence
 
 Synthetic unit tests exercise the resolver contract, scoped permissions, expiry and activation hold. Existing pilot integration tests verify unchanged classroom behavior and pilot health metadata. Actual provider verification, institutional enrollment, production deployment and real data migration are not covered by this milestone.
+
+## Phase 2H.3 — CNTE registration alignment
+
+CNTE is the sole authority for course registration and enrollment. The VSL integration may read approved course references only; it must not issue registration codes, change payment clearance, enroll students, approve registrations, recreate a curriculum, or write grades. Course scope consists of the authoritative course code, academic year and term; normalization of course codes is for matching only. A VSL scope key is a reference, not a new enrollment identifier.
+
+The adapter rechecks current approved student course references for each access decision and requires an independent authorized teaching decision that exactly matches the verified lecturer, tenant, course, academic year and term. Failed or ambiguous reads deny access. Resource ownership and term scope must be resolved on the server. No identity, registration or teaching assertion provided by a browser is accepted as authoritative.
+
+Before connecting the real provider, the CNTE integration owner must confirm a read-only term-scoped authorization contract that preserves repeat-course and historical-term distinctions and resolves current teaching authority. A course hub or roster that combines terms is not sufficient for all formal examination eligibility decisions. Historical approved record access after enrollment changes requires a separate Registrar policy. Existing institutional startup hold remains in effect.
+
+The implementation is an adapter foundation tested with synthetic records only. No CNTE registration data, production source code or credentials are stored in VSL. No new registration UI or database collection has been added.
