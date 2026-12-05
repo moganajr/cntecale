@@ -10,30 +10,31 @@ export const TRAINING_LABS=Object.freeze(Object.keys(TRAINING_SCENARIOS).map(s=>
 export const trainingScenarioForLab=lab=>TRAINING_LABS.includes(lab)?lab.slice(9):null;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const angle=n=>((n%360)+360)%360;
-export function newTrainingRoom(scenario='engineering'){
+export function newTrainingRoom(scenario='engineering',examFormal=false){
  if(!Object.hasOwn(TRAINING_SCENARIOS,scenario))scenario='engineering';
- return {scenario,sample:0,opening:80,inspected:false,measurements:[],identified:[],pose:{x:-1.1,z:.4,angle:45},moved:false,fit:false,events:[],records:[],...(scenario==='medical'?{}:{handling:newSharedHandling()})};
+ return {scenario,examFormal,sample:0,opening:80,inspected:false,measurements:[],identified:[],pose:{x:-1.1,z:.4,angle:45},moved:false,fit:false,events:[],records:[],...(scenario==='medical'?{}:{handling:newSharedHandling()})};
 }
 export function alignmentStatus(s){const distance=Math.hypot(s.pose.x-.75,s.pose.z+.25),rotation=Math.min(angle(s.pose.angle),360-angle(s.pose.angle));return {distance,rotation,aligned:distance<=.12&&rotation<=8};}
 export function trainingAction(s,action){
  if(!action||typeof action.id!=='string')return 'Select a virtual object.';
  const id=action.id;let result='Action unavailable in this practical.';
+ if(s.examFormal&&s.scenario==='engineering'&&s.measurements.length>=2&&id!=='handle')return 'All responses recorded.';
  if(id==='handle'&&s.scenario!=='medical'){
   const next=commitHandling(s.handling,action.item,action.target);if(next===s.handling)result='That equipment transfer is unavailable.';else{s.handling=next;result=next.held?'Training object collected.':'Training object placed.';}
  }else if(s.scenario==='engineering'){
   if(id==='inspect'){s.inspected=true;result='Virtual workpiece selected.';}
   if(id==='opening'&&Number.isFinite(action.value)){s.opening=clamp(Math.round(action.value),0,100);s.inspected=true;result='Virtual gauge updated.';}
-  if(id==='record'){if(!s.inspected)result='Inspect the workpiece first.';else if(s.measurements.some(r=>r.sample===s.sample))result='This workpiece is already recorded.';else if(Math.abs(s.opening-SAMPLE_SIZES[s.sample])>1)result='The virtual jaws do not match the workpiece. Adjust and try again.';else{const reading={sample:s.sample,reading:s.opening,units:'synthetic units'};s.measurements.push(reading);s.records.push(reading);result='Dimension recorded.';if(s.sample===0){s.sample=1;s.opening=80;s.inspected=false;}}}
+  if(id==='record'){if(!s.inspected)result='Inspect the workpiece first.';else if(s.measurements.some(r=>r.sample===s.sample))result='This workpiece is already recorded.';else if(!s.examFormal&&Math.abs(s.opening-SAMPLE_SIZES[s.sample])>1)result='The virtual jaws do not match the workpiece. Adjust and try again.';else{const reading={sample:s.sample,reading:s.opening,units:'synthetic units'};s.measurements.push(reading);s.records.push(reading);result='Dimension recorded.';if(s.sample===0){s.sample=1;s.opening=80;s.inspected=false;}}}
  }else if(s.scenario==='medical'){
-  if(id==='identify'&&MEDICAL_PARTS.includes(action.part)){const expected=MEDICAL_PARTS[s.identified.length];if(action.part!==expected)result='That is not the requested exterior section. Try again.';else{s.identified.push(action.part);s.records.push({part:action.part,kind:'exterior identification'});result='Exterior section identified.';}}
+  if(id==='identify'&&MEDICAL_PARTS.includes(action.part)){const expected=MEDICAL_PARTS[s.identified.length];if(!expected)result='All responses recorded.';else if(!s.examFormal&&action.part!==expected)result='That is not the requested exterior section. Try again.';else{s.identified.push(action.part);s.records.push({part:action.part,...(s.examFormal?{requested:expected}:{}),kind:'exterior identification'});result='Exterior section identified.';}}
  }else if(s.scenario==='tvet'){
   if(id==='move'&&Number.isFinite(action.x)&&Number.isFinite(action.z)&&!s.fit){s.pose.x=clamp(action.x,-1.45,1.45);s.pose.z=clamp(action.z,-.65,.65);s.moved=true;result='Component position updated.';}
   if(id==='rotate'&&Number.isFinite(action.value)&&!s.fit){s.pose.angle=angle(action.value);s.moved=true;result='Component orientation updated.';}
-  if(id==='fit'){if(s.fit)result='Virtual fit already confirmed.';else if(!alignmentStatus(s).aligned||!s.moved)result='The component is not aligned with its virtual fixture.';else{s.fit=true;s.records.push({kind:'virtual fit',pose:{...s.pose}});result='Virtual fit confirmed.';}}
+  if(id==='fit'){if(s.fit)result='Virtual fit already confirmed.';else if(!s.examFormal&&(!alignmentStatus(s).aligned||!s.moved))result='The component is not aligned with its virtual fixture.';else{s.fit=true;s.records.push({kind:'virtual fit',pose:{...s.pose}});result='Virtual fit confirmed.';}}
  }
  s.events.push({id,result});if(s.events.length>150)s.events.shift();return result;
 }
-export function trainingProgress(s){if(s.scenario==='engineering')return [s.inspected||s.measurements.length>0,s.measurements.some(r=>r.sample===0),s.measurements.some(r=>r.sample===1)];if(s.scenario==='medical')return MEDICAL_PARTS.map(p=>s.identified.includes(p));return [s.moved,alignmentStatus(s).aligned,s.fit];}
+export function trainingProgress(s){if(s.scenario==='engineering')return [s.inspected||s.measurements.length>0,s.measurements.some(r=>r.sample===0&&Math.abs(r.reading-SAMPLE_SIZES[0])<=1),s.measurements.some(r=>r.sample===1&&Math.abs(r.reading-SAMPLE_SIZES[1])<=1)];if(s.scenario==='medical')return MEDICAL_PARTS.map((p,i)=>s.examFormal?s.identified[i]===p:s.identified.includes(p));return [s.moved,alignmentStatus(s).aligned,s.fit&&alignmentStatus(s).aligned&&s.moved];}
 export function trainingReport(s){const checks=trainingProgress(s),score=Math.round(100*checks.filter(Boolean).length/checks.length);return {score,passed:checks.every(Boolean),rubric:Object.fromEntries(TRAINING_SCENARIOS[s.scenario].steps.map((step,i)=>[step,checks[i]]))};}
 /** Bounded string transport for the existing classroom protocol. Validation is
  * shared between client and server; no arbitrary object properties are applied. */

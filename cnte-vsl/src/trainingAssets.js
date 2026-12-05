@@ -26,11 +26,11 @@ export function createTrainingAsset(T,scenario,palette){
   const controls=target('controls');round(controls,.31,.69,.045,.04,palette.steel,.61,1.10,.184);for(let i=0;i<3;i++){const b=cylinder(controls,.044,.03,i===0?teal:blue,.61,1.29-i*.15,.225);b.rotation.x=Math.PI/2;}
   const stand=target('stand');box(stand,.24,.46,.24,palette.steel,0,.36,-.06);round(stand,1.05,.13,.62,.055,black,0,.10,.03);box(stand,.48,.06,.22,palette.steel,0,.18,.04);
   for(const g of targets)g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.userData.baseEmissive=o.material.emissive.getHex();o.userData.baseIntensity=o.material.emissiveIntensity;}});
-  update=s=>{for(const g of targets)g.traverse(o=>{if(o.isMesh){const identified=s.identified.includes(g.userData.action);o.material.emissive.setHex(identified?0x176a4e:o.userData.baseEmissive);o.material.emissiveIntensity=identified?.55:o.userData.baseIntensity;}});};
+  update=s=>{for(const g of targets)g.traverse(o=>{if(o.isMesh){const identified=!s.examFormal&&s.identified.includes(g.userData.action);o.material.emissive.setHex(identified?0x176a4e:o.userData.baseEmissive);o.material.emissiveIntensity=identified?.55:o.userData.baseIntensity;}});};
  }else{
   const fixture=new T.Group();root.add(fixture);fixture.position.set(.75,0,-.25);box(fixture,.9,.08,.56,palette.steel,0,.04,0);for(const x of [-.43,.43])box(fixture,.07,.17,.56,teal,x,.13,0);for(const z of [-.25,.25])box(fixture,.79,.17,.07,teal,0,.13,z);box(fixture,.17,.035,.17,amber,.23,.104,.09);const indicator=material('#ad7a3f',{emissive:'#463411'});cylinder(fixture,.035,.025,indicator,.36,.225,.23);
   const component=target('move');box(component,.72,.18,.42,blue,0,.12,0);box(component,.12,.035,.12,amber,.23,.228,.09);for(const x of [-.24,.24])cylinder(component,.05,.025,palette.steel,x,.224,-.08);
-  update=s=>{component.position.set(s.pose.x,s.visualLift?.09:0,s.pose.z);component.rotation.y=-s.pose.angle*Math.PI/180;const aligned=alignmentStatus(s).aligned;indicator.color.set(s.fit?'#36b88b':aligned?'#91c9a1':'#ad7a3f');indicator.emissive.set(s.fit?'#147353':aligned?'#326b42':'#463411');};
+  update=s=>{component.position.set(s.pose.x,s.visualLift?.09:0,s.pose.z);component.rotation.y=-s.pose.angle*Math.PI/180;const aligned=!s.examFormal&&alignmentStatus(s).aligned,confirmed=!s.examFormal&&s.fit;indicator.color.set(confirmed?'#36b88b':aligned?'#91c9a1':'#ad7a3f');indicator.emissive.set(confirmed?'#147353':aligned?'#326b42':'#463411');};
  }
  return {root,targets,update};
 }

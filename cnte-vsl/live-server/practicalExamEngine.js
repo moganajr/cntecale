@@ -65,7 +65,7 @@ export function createPracticalExamEngine({adapters,clock=Date.now,choose=random
   const assignment=c.assignments[integer(choose(c.assignments.length),'assignment selection',0,c.assignments.length-1)];
   const a={id:id(),examId:key,lab:c.lab,mode:c.mode,participantId:participant,number:previous.length+1,
    assignment:copy(assignment),startedAt:at,deadlineAt:c.durationMinutes===null?null:at+(c.durationMinutes+extraMinutes)*60000,
-   extraMinutes,status:'active',state:copy(adapters[c.lab].create(copy(assignment))),assessment:null,review:null,audit:[]};
+   extraMinutes,status:'active',state:copy(adapters[c.lab].create(copy(assignment),c.mode)),assessment:null,review:null,audit:[]};
   if(attempts.has(a.id))throw Error('Duplicate attempt ID');
   event(a,'started',at);attempts.set(a.id,a);revision++;return copy(a);
  }

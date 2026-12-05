@@ -524,3 +524,12 @@ simulation only, not real machinery servicing or safety certification.
 - Interpretation is saved explicitly to the attempt; unsaved changes block submission in the immersive room. Faculty review and approved reports use the authoritative server assessment.
 - Recovery preserves the original assignment, deadline, recorded state and interpretation. The trainer is a synthetic illustration; its rates are not field irrigation specifications or certification.
 - Model acceptance covers both assignments at 100/100, timed flow, restricted feedback, fixed assignment, note bounds and locked review. Browser acceptance exercises the randomly assigned workflow, mobile controls, reload and approved report.
+
+### Applied Skills Studio examinations (Phase 2F.7)
+
+- Lecturer configuration and student examination links support the three existing synthetic studios: dimensional measurement, inert monitor exterior identification and component alignment.
+- The assigned scenario is fixed by the classroom. The server owns the recorded responses, deadline, scoring and review.
+- Formal responses are committed without correctness hints: recorded gauge readings, selected exterior regions and confirmed component pose are scored upon submission. Guided practice retains its original correction workflow.
+- Formal rooms disable scenario switching, reset and local report export, hide the teaching/progress panels, and use neutral visual indicators. The unrelated ungraded handling rehearsal is omitted from the exam.
+- Model tests cover correct and incorrect responses, duplicate prevention, guided practice and locking. Mobile browser tests cover all three scenarios, saved evidence, reload, faculty approval and authorized report export. Recovery verifies persisted readings and original deadline.
+- Models are stylized educational exercises only: no clinical operation, actual equipment tolerances or physical competency certification.
