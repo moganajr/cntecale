@@ -587,3 +587,7 @@ The paired virtual meter station supports three synthetic samples, two pH refere
 ### Phase 3A.4 — Synthetic paper chromatography
 
 The virtual chamber, draggable paper strip, staged animated separation and virtual ruler support three fictional food-color mixtures. Learners record the front and band migration distances, calculate two dimensionless retention factors and save their observation. All chromatograms are synthetic and not certified identification data. The existing guided learning, server-graded examination, faculty review and recovery workflows apply. CNTE enrollment and institutional evidence eligibility are unchanged.
+
+### Phase 3A.5 — Synthetic optical rotation and polarimetry
+
+The virtual polarimeter uses an adjustable analyzer and relative intensity model with a fictional blank and teaching reference. Three synthetic assignments support two repeated angle observations, concentration estimation and repeatability half-range. The recorded angle chart is accessible alongside the 3D instrument and buttons. These are illustrative values, not certified optical rotation or concentration measurements. Guided and independent practice are separated from server-graded examination and faculty approval; CNTE enrollment and institutional evidence eligibility are unchanged.
