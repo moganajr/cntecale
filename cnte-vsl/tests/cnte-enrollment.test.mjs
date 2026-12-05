@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {normalizeVerifiedPrincipal} from '../live-server/institutionalAccess.js';
-import {courseScopeKey,approvedCourseReferences,createCnteEnrollmentAccess} from '../live-server/cnteEnrollment.js';
+import {courseScopeKey,approvedCourseReferences,createCnteEnrollmentAccess,bindCnteEligibilityReads,CNTE_TRIMESTERS} from '../live-server/cnteEnrollment.js';
 const now=100000,scope={tenantId:'ciu',code:'TEST 101',academic_year:'2026',term:'T1',studentSubject:'student'};
 const key=courseScopeKey(scope),next={...scope,term:'T2'},past={...scope,academic_year:'2025'};
 assert.equal(courseScopeKey({...scope,code:'test   101'}),key);assert.notEqual(courseScopeKey(next),key);assert.notEqual(courseScopeKey(past),key);
@@ -14,4 +14,10 @@ response={...response,subject:'other'};assert.ok(!await adapter.studentAccess(st
 assert.throws(()=>approvedCourseReferences({courses:[scope,scope],total:2}),/Duplicate/);assert.throws(()=>approvedCourseReferences({courses:[{...scope,status:'pending'}],total:1}),/Non-approved/);
 assert.ok(await adapter.lecturerAccess(teacher,'attempt.review',scope));assert.ok(!await adapter.lecturerAccess(teacher,'attempt.review',next));decision={...decision,authorized:false};assert.ok(!await adapter.lecturerAccess(teacher,'attempt.review',scope));assert.ok(!await adapter.lecturerAccess(student,'attempt.review',scope));
 assert.throws(()=>createCnteEnrollmentAccess({}),/authority required/);
+assert.deepEqual(CNTE_TRIMESTERS,{T1:'Trimester 1',T2:'Trimester 2',T3:'Trimester 3'});
+let lecturerResponse={subject:'teacher',code:'TEST 101',academic_year:'2026',term:'T1',authorized:true};
+const reads=bindCnteEligibilityReads({tenantId:'ciu',readStudent:async x=>({...x,courses:[{code:'TEST 101',academic_year:x.academic_year,term:x.term}],total:1}),readLecturer:async()=>lecturerResponse});
+const boundAdapter=createCnteEnrollmentAccess({...reads,clock:()=>now});
+assert.ok(await boundAdapter.studentAccess(student,'attempt.start',scope));assert.ok(await boundAdapter.lecturerAccess(teacher,'attempt.review',scope));
+lecturerResponse={...lecturerResponse,term:'T2'};assert.ok(!await boundAdapter.lecturerAccess(teacher,'attempt.review',scope));await assert.rejects(()=>reads.loadTeachingDecision({...scope,subject:'teacher',tenantId:'other'}),/Invalid CNTE/);
 console.log('CNTE enrollment adapter passed: approved-only course references, exact academic year and term, own student scope, assigned lecturer decision and unavailable-source denial.');

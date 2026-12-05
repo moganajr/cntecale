@@ -44,3 +44,17 @@ export function createCnteEnrollmentAccess({loadApprovedCourses,loadTeachingDeci
   }
  });
 }
+
+export const CNTE_TRIMESTERS=Object.freeze({T1:'Trimester 1',T2:'Trimester 2',T3:'Trimester 3'});
+/** Bind the minimal upstream eligibility responses to a trusted institution.
+ * readStudent/readLecturer must be implemented by an authenticated server-side
+ * CNTE connector; the configured tenant is never taken from the response or browser.
+ */
+export function bindCnteEligibilityReads({tenantId,readStudent,readLecturer}={}){
+ if(!text(tenantId,128)||typeof readStudent!=='function'||typeof readLecturer!=='function')throw Error('Trusted CNTE eligibility connector required');
+ const bound=scope=>{if(scope?.tenantId!==tenantId||!text(scope.subject,128)||!text(scope.academic_year,20)||!Object.hasOwn(CNTE_TRIMESTERS,scope.term))throw Error('Invalid CNTE eligibility context');};
+ return Object.freeze({
+  async loadApprovedCourses(scope){bound(scope);const result=await readStudent({subject:scope.subject,academic_year:scope.academic_year,term:scope.term});if(result?.subject!==scope.subject||result.academic_year!==scope.academic_year||result.term!==scope.term)throw Error('CNTE student response mismatch');return result;},
+  async loadTeachingDecision(scope){bound(scope);const key=courseScopeKey(scope),result=await readLecturer({subject:scope.subject,code:scope.code,academic_year:scope.academic_year,term:scope.term});if(result?.subject!==scope.subject||courseScopeKey(result)!==key||typeof result.authorized!=='boolean')throw Error('CNTE lecturer response mismatch');return {subject:result.subject,code:result.code,academic_year:result.academic_year,term:result.term,authorized:result.authorized,tenantId};}
+ });
+}

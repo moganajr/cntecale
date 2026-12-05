@@ -49,3 +49,9 @@ The implementation is an adapter foundation tested with synthetic records only. 
 ### Term-specific approved-course interface alignment
 
 The student adapter now requires the authoritative response to echo the verified CNTE subject, academic year and term, and every course reference must belong to that scope. The registration read is requested for the selected year and term. Mismatched responses and mixed-term references deny access. Institutional activation remains unavailable pending verified identity binding and an approved term-specific teaching authority.
+
+### Trimester-specific teaching eligibility
+
+The institution has confirmed T1 = Trimester 1, T2 = Trimester 2 and T3 = Trimester 3. The CNTE-side read-only teaching decision now checks an authenticated faculty member's active assignment for the exact course, year and trimester. Legacy Semester labels do not authorize access and must be reconciled by the Registrar.
+
+The VSL connector binding validates the endpoint's minimal subject, course and term response, and binds it to the institution tenant configured by the trusted server-side connector. Neither browser tenant assertions nor legacy term labels can grant access. Live credential verification and deployment remain pending; pilot access is unchanged.
