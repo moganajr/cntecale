@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {DIVISION_CASES,DIVISION_ASSIGNMENTS,newDivisionRoom,divisionAction,divisionAnalysis,divisionAssessment,divisionStudentState} from '../src/divisionPractical.js';
+import {SPATIAL_EXAM_ADAPTERS} from '../live-server/spatialExamAdapters.js';
+import {createPracticalExamEngine,DEFAULT_RUBRIC} from '../live-server/practicalExamEngine.js';
+const steps=['ppe','mount','magnification:10','magnification:40','focus:3','measure'];
+for(const [id,c] of Object.entries(DIVISION_CASES)){const s=newDivisionRoom(id);divisionAction(s,'measure');assert.equal(s.observed,false);for(const step of steps)divisionAction(s,step);assert.equal(divisionAnalysis(s).count,c.count);assert.equal(divisionAnalysis(s).percentage,c.count*5);divisionAction(s,'classify:four');for(const [i,label] of c.panels.entries())divisionAction(s,'identify:'+(i+1)+':'+label);divisionAction(s,'count:'+c.count);divisionAction(s,'calculate:'+c.count*5);divisionAction(s,'record');assert.equal(divisionAssessment(s).score,100);assert.equal(divisionStudentState(s).caseId,undefined);divisionAction(s,'record');assert.equal(s.records.length,1)}
+const wrong=newDivisionRoom();for(const step of [...steps,'classify:two','identify:1:interphase','identify:2:interphase','identify:3:interphase','count:0','calculate:0','record'])divisionAction(wrong,step);assert.equal(divisionAssessment(wrong).score,20);
+let seq=0;const engine=createPracticalExamEngine({adapters:SPATIAL_EXAM_ADAPTERS,clock:()=>100000,choose:()=>2,id:()=>String(++seq)});
+engine.register({id:'division',lab:'division',mode:'examination',durationMinutes:10,attemptLimit:1,assignments:DIVISION_ASSIGNMENTS,rubric:DEFAULT_RUBRIC});
+const a=engine.start('division','student');assert.equal(a.assignment.id,'cycle-c');for(const action of [...steps,'classify:four','identify:1:anaphase','identify:2:telophase','identify:3:prophase','count:11','calculate:55','record'])assert.equal(engine.perform(a.id,{id:action}).feedback,null);assert.equal(engine.submit(a.id).assessment.score,100);assert.equal(engine.review(a.id,{facultyId:'faculty',decision:'approved'}).assessment.score,100);
+console.log('Division passed: conceptual phase panels, idealized outcome, invented icon counts, arithmetic and faculty review.');

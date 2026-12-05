@@ -643,3 +643,7 @@ The plant microscopy classroom also supports three stylized nonclinical diagrams
 ### Phase 3C.2 — Prepared synthetic plant and animal histology
 
 The biology classroom supports four stylized normal-tissue diagrams: leaf layers, a simplified stem vascular region, epithelial sheet and muscle fibers. Students mount an illustrative slide, adjust the diagram view, classify tissue, identify numbered structures and estimate the illustrated region width. No clinical or live specimen work, processing or diagnostic interpretation is involved. Faculty review and restart recovery use existing workflows; enrollment and institutional evidence eligibility are unchanged.
+
+### Phase 3C.3 — Conceptual cell division illustrations
+
+The biology classroom supports three fictional assignments of stylized mitotic stage diagrams, a simplified idealized meiosis outcome comparison, an invented 20-icon counting exercise and percentage calculation. Practice includes a conceptual animated sequence; it is hidden during formal assessment. No cellular material, biological experimental procedure, live-cell work or actual growth measurement is involved. Faculty grading and recovery use existing workflows, without changing enrollment or evidence eligibility.
