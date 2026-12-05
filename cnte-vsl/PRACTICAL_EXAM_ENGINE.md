@@ -647,3 +647,7 @@ The biology classroom supports four stylized normal-tissue diagrams: leaf layers
 ### Phase 3C.3 — Conceptual cell division illustrations
 
 The biology classroom supports three fictional assignments of stylized mitotic stage diagrams, a simplified idealized meiosis outcome comparison, an invented 20-icon counting exercise and percentage calculation. Practice includes a conceptual animated sequence; it is hidden during formal assessment. No cellular material, biological experimental procedure, live-cell work or actual growth measurement is involved. Faculty grading and recovery use existing workflows, without changing enrollment or evidence eligibility.
+
+### Phase 3C.4 — Conceptual genetics and inheritance
+
+Three invented symbolic assignments use 2×2 and 4×4 interactive Punnett squares to teach idealized probability distributions. Reference percentages are 75%, 50% and 56.25%; the scoring tolerance is 0.05 percentage points. The notebook locks on recording, and formal exam mode suppresses guidance and solved charts until faculty approval. These are abstract letter tokens, not data about actual organisms or instructions for biological manipulation. The existing biology classroom, enrollment and evidence eligibility remain unchanged.

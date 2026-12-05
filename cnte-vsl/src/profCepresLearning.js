@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ genetics:{prompt:'What does a fictional Punnett square illustrate?',options:['The distribution of symbolic outcomes','A diagnosis','A guaranteed outcome'],correct:0,hint:'Count equally likely token combinations.'},
  division:{prompt:'What does the fictional icon percentage describe?',options:['The fraction of marked icons in this grid','A measured real cell growth rate','A real diagnosis'],correct:0,hint:'The count dataset is invented for arithmetic practice.'},
  histology:{prompt:'What is compared in these synthetic tissue illustrations?',options:['The arrangement of illustrated cells','A patient’s diagnosis','A live culture’s behavior'],correct:0,hint:'These are nonclinical structural diagrams.'},
  cell:{prompt:'What is the purpose of the scale on a synthetic cell diagram?',options:['Estimate illustrated width','Determine the organism’s health','Change the cell structure'],correct:0,hint:'Multiply the number of divisions by the stated unit.'},
