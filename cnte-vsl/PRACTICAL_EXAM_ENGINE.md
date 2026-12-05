@@ -635,3 +635,7 @@ The physics classroom supports three fictional thermal assignments. Students mou
 ### Phase 3B.10 — Synthetic virtual electronics
 
 The physics classroom supports three fictional low-voltage electronics assignments. Students mount a virtual module, record four diode readings, capture an ideal charging trace and estimate final forward current and time constant. The two graphs and oscilloscope-style display use synthetic data and are not real component or wiring specifications. Formal grading, faculty approval and restart recovery use existing workflows; enrollment and evidence eligibility remain unchanged.
+
+### Phase 3C.1 — Prepared synthetic cell biology diagrams
+
+The plant microscopy classroom also supports three stylized nonclinical diagrams: leaf, root and animal cell. Students mount an illustrative slide, select overview/detail and focus settings, identify three numbered structures and estimate illustrated width from scale divisions. No actual biological material, specimen preparation, diagnosis or live work is involved. The existing plant activity remains the default; faculty review and restart recovery use established workflows. Enrollment and institutional evidence eligibility are unchanged.

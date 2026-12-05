@@ -53,6 +53,7 @@ import {TRAINING_LABS,TRAINING_SCENARIOS,trainingScenarioForLab,newTrainingRoom,
 export const TRAINING_ASSIGNMENTS=Object.freeze(Object.fromEntries(TRAINING_LABS.map(lab=>{const scenario=trainingScenarioForLab(lab);return [lab,Object.freeze([Object.freeze({id:lab,prompt:TRAINING_SCENARIOS[scenario].description})])]})));
 export function trainingStudentState(s){const {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose}=s;return {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose};}
 const trainingAdapters=Object.fromEntries(TRAINING_LABS.map(lab=>[lab,Object.freeze({validate:a=>{if(a.id!==lab)throw Error('Unknown applied skills assignment')},create:(a,mode)=>newTrainingRoom(trainingScenarioForLab(lab),mode==='examination'),action:(s,a,at,mode)=>{try{return applySpatialAction(lab,s,a,at,mode)}catch(e){if(mode==='examination')throw Error('Virtual action unavailable in the current state');throw e;}},assess:trainingReport})]));
+import {CELL_CASES,newCellRoom,cellAction,cellAssessment} from '../src/cellPractical.js';
 import {ELECTRONICS_CASES,newElectronicsRoom,electronicsAction,electronicsAssessment} from '../src/electronicsPractical.js';
 import {COOLING_CASES,newCoolingRoom,coolingAction,coolingAssessment} from '../src/coolingPractical.js';
 import {INDUCTION_CASES,newInductionRoom,inductionAction,inductionAssessment} from '../src/inductionPractical.js';
@@ -70,6 +71,7 @@ import {ELECTRO_CASES,newElectroRoom,electroAction,electroAssessment} from '../s
 import {SPECTRO_CASES,newSpectroRoom,spectroAction,spectroAssessment} from '../src/spectrophotometryPractical.js';
 import {REFRACTOMETRY_CASES,newRefractometryRoom,refractometryAction,refractometryAssessment} from '../src/refractometryPractical.js';
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ cell:Object.freeze({validate:a=>{if(!Object.hasOwn(CELL_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newCellRoom(a.id),action:(s,a)=>cellAction(s,a.id),assess:cellAssessment}),
  electronics:Object.freeze({validate:a=>{if(!Object.hasOwn(ELECTRONICS_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newElectronicsRoom(a.id),action:(s,a)=>electronicsAction(s,a.id),assess:electronicsAssessment}),
  cooling:Object.freeze({validate:a=>{if(!Object.hasOwn(COOLING_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newCoolingRoom(a.id),action:(s,a)=>coolingAction(s,a.id),assess:coolingAssessment}),
  induction:Object.freeze({validate:a=>{if(!Object.hasOwn(INDUCTION_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newInductionRoom(a.id),action:(s,a)=>inductionAction(s,a.id),assess:inductionAssessment}),

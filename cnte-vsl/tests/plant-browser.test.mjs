@@ -30,7 +30,7 @@ try{
  await until(async()=> (await fetch(base+'/api/health')).ok,'server');await until(async()=> (await fetch('http://127.0.0.1:'+debug+'/json/version')).ok,'Chrome');
  const teacher=await api('/api/rooms',{name:'Plant lecturer',mode:'spatial',spatialLab:'plant'}),room='/api/rooms/'+teacher.room,exam=room+'/exam';
  const student=await api(room+'/join',{name:'Plant learner',mode:'spatial'}),faculty=await dashboard(teacher);
- await until(()=>faculty.evaluate("!document.querySelector('#configure').hidden&&document.querySelector('#activity').options.length===1&&document.querySelector('#activity').value==='plant'"),'plant configuration');
+ await until(()=>faculty.evaluate("!document.querySelector('#configure').hidden&&[...document.querySelector('#activity').options].map(o=>o.value).join(',')==='plant,cell'&&document.querySelector('#activity').value==='plant'"),'plant configuration');
  await faculty.evaluate("document.querySelector('#mode').value='examination';document.querySelector('#configure').requestSubmit()");
  await until(()=>faculty.evaluate("!document.querySelector('#faculty').hidden"),'configured exam');
  const page=await dashboard(student),evaluate=page.evaluate;
