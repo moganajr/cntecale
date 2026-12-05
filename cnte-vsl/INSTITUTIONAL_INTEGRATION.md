@@ -61,3 +61,9 @@ The VSL connector binding validates the endpoint's minimal subject, course and t
 CNTE is the official academic record authority. Approved VSL evidence must be linked to an existing CNTE assessment and submission with an explicitly verified course, academic year, trimester, laboratory and learner subject. Pilot records are not eligible. The server-internal evidence builder validates the approved attempt and scoped verified reviewer, separates model and faculty outcomes, and produces a minimal summary with a deterministic source digest.
 
 The CNTE-side foundation attaches the summary to the existing submission, with idempotent bounded storage and no grade, enrollment or transcript mutation. The source digest is not a signature; trusted source transport, durable detailed evidence retention, immutable binding, real database testing and Registrar policy remain activation requirements.
+
+## Phase 2H.5 — Official grade integration preview
+
+CNTE's existing course assessment point totals, category weights, grade conversions and Registrar transcript rules remain authoritative. The CNTE-side internal preview requires stored approved evidence, a graded existing submission, exact course/year/trimester binding and an explicitly approved choice of faculty or model score. It reports candidate assessment points without changing grades or GPA.
+
+Official posting remains disabled. Confirm the score basis and ensure the CNTE course gradebook and participation data are explicitly trimester-isolated before any posting, including repeat-course handling. No separate grade ledger or conversion has been introduced.
