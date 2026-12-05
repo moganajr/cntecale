@@ -627,3 +627,7 @@ The physics classroom supports three synthetic liquids. Students mount a virtual
 ### Phase 3B.8 — Ideal electromagnetic induction
 
 The physics classroom supports three fictional low-voltage coil assignments. Students mount a virtual coil, record a stationary reference, compare slow and fast approaches and a reversed magnetic-flux change, and estimate the mean flux-linkage change magnitude from signed average voltage and duration. Field loops and magnet motion are schematic, not measured fields or hardware specifications. The model uses synthetic observations, not a real electrical design. Faculty approval and restart recovery use existing workflows; enrollment and evidence eligibility are unchanged.
+
+### Phase 3B.9 — Synthetic cooling, insulation and thermal expansion
+
+The physics classroom supports three fictional thermal assignments. Students mount a virtual sensor, compare two ideal cooling curves, record three synthetic rod temperatures and lengths, then calculate their final cooling difference and linear expansion coefficient. The two graphs show recorded temperatures and rod extension; visual expansion is exaggerated. All data are synthetic, not real material or heating specifications. Formal server grading, faculty review and recovery use existing workflows without changing enrollment or evidence eligibility.
