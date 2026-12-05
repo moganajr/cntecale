@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ chromatography:{prompt:'How is Rf calculated in this synthetic chromatogram?',options:['Band distance divided by front distance','Front distance divided by band distance','Sum of both distances'],correct:0,hint:'Use the same baseline for both distances.'},
  electrochemistry:{prompt:'Can these two synthetic meter readings establish drinking-water safety?',options:['No, they illustrate only two properties','Yes, all other tests are unnecessary','Yes, if the measurements agree'],correct:0,hint:'Water safety cannot be determined from these two simulated properties.'},
  spectrophotometry:{prompt:'Why measure multiple standards?',options:['To estimate the calibration relationship','To remove the need for a blank','To change the unknown concentration'],correct:0,hint:'Multiple known concentrations define a calibration relationship.'},
  refractometry:{prompt:'Why repeat a virtual optical measurement?',options:['To estimate repeatability','To change the reference concentration','To avoid recording observations'],correct:0,hint:'Repeated readings reveal variation in the measurement.'},

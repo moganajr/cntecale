@@ -583,3 +583,7 @@ The activity uses the existing quantitative chemistry classroom, faculty review,
 ### Phase 3A.3 — Synthetic pH and conductivity comparison
 
 The paired virtual meter station supports three synthetic samples, two pH reference checks and one conductivity reference check, repeated paired observations, probe clearing, separate means and repeatability half-ranges, graphical display and notebook recording. The data are illustrative, not certified instrument measurements or a basis for determining drinking-water safety. Guided practice remains distinct from formal server-graded exams and faculty review. Existing classroom reporting, assessment and recovery workflows are used without changing CNTE enrollment or evidence eligibility.
+
+### Phase 3A.4 — Synthetic paper chromatography
+
+The virtual chamber, draggable paper strip, staged animated separation and virtual ruler support three fictional food-color mixtures. Learners record the front and band migration distances, calculate two dimensionless retention factors and save their observation. All chromatograms are synthetic and not certified identification data. The existing guided learning, server-graded examination, faculty review and recovery workflows apply. CNTE enrollment and institutional evidence eligibility are unchanged.
