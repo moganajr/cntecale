@@ -663,3 +663,7 @@ Three stylized diagrams (leaf, stem and root) teach structural identification an
 ### Phase 3C.7 — Fictional environmental biology and ecosystem assessment
 
 Three fictional park datasets present sequential site observations of green, litter and other icons. Learners calculate green-icon percentages and compare illustrative values in accessible charts. No real ecological measurements or conclusions about ecosystem health are represented. Formal attempts, notebook, faculty review and restart recovery preserve the existing pilot boundaries and enrollment rules.
+
+### Phase 3C.8 — General microbiology concepts
+
+Three fixed abstract illustration sets present round, rod-like and curved geometric icons for broad descriptive vocabulary, arithmetic and general safety awareness. No real specimens, species identification, diagnosis, experimental methods, cultivation or biological growth work is represented. Formal attempts use the existing biology classroom, server-authoritative validation, notebook and faculty review without changing institutional enrollment or evidence eligibility.

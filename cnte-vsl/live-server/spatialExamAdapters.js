@@ -53,6 +53,7 @@ import {TRAINING_LABS,TRAINING_SCENARIOS,trainingScenarioForLab,newTrainingRoom,
 export const TRAINING_ASSIGNMENTS=Object.freeze(Object.fromEntries(TRAINING_LABS.map(lab=>{const scenario=trainingScenarioForLab(lab);return [lab,Object.freeze([Object.freeze({id:lab,prompt:TRAINING_SCENARIOS[scenario].description})])]})));
 export function trainingStudentState(s){const {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose}=s;return {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose};}
 const trainingAdapters=Object.fromEntries(TRAINING_LABS.map(lab=>[lab,Object.freeze({validate:a=>{if(a.id!==lab)throw Error('Unknown applied skills assignment')},create:(a,mode)=>newTrainingRoom(trainingScenarioForLab(lab),mode==='examination'),action:(s,a,at,mode)=>{try{return applySpatialAction(lab,s,a,at,mode)}catch(e){if(mode==='examination')throw Error('Virtual action unavailable in the current state');throw e;}},assess:trainingReport})]));
+import {MICRO_CONCEPT_CASES,newMicroConceptRoom,microConceptAction,microConceptAssessment} from '../src/microConceptPractical.js';
 import {ENVIRONMENT_CASES,newEnvironmentRoom,environmentAction,environmentAssessment} from '../src/environmentPractical.js';
 import {ANATOMY_CASES,newAnatomyRoom,anatomyAction,anatomyAssessment} from '../src/anatomyPractical.js';
 import {ECOLOGY_CASES,newEcologyRoom,ecologyAction,ecologyAssessment} from '../src/ecologyPractical.js';
@@ -77,6 +78,7 @@ import {ELECTRO_CASES,newElectroRoom,electroAction,electroAssessment} from '../s
 import {SPECTRO_CASES,newSpectroRoom,spectroAction,spectroAssessment} from '../src/spectrophotometryPractical.js';
 import {REFRACTOMETRY_CASES,newRefractometryRoom,refractometryAction,refractometryAssessment} from '../src/refractometryPractical.js';
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ 'micro-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(MICRO_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newMicroConceptRoom(a.id),action:(s,a)=>microConceptAction(s,a.id),assess:microConceptAssessment}),
  environment:Object.freeze({validate:a=>{if(!Object.hasOwn(ENVIRONMENT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newEnvironmentRoom(a.id),action:(s,a)=>environmentAction(s,a.id),assess:environmentAssessment}),
  anatomy:Object.freeze({validate:a=>{if(!Object.hasOwn(ANATOMY_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newAnatomyRoom(a.id),action:(s,a)=>anatomyAction(s,a.id),assess:anatomyAssessment}),
  ecology:Object.freeze({validate:a=>{if(!Object.hasOwn(ECOLOGY_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newEcologyRoom(a.id),action:(s,a)=>ecologyAction(s,a.id),assess:ecologyAssessment}),
