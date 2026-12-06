@@ -671,3 +671,7 @@ Three fixed abstract illustration sets present round, rod-like and curved geomet
 ### Phase 3C.9 — Human anatomy and physiology concepts
 
 Three isolated symbol galleries introduce broad respiratory, digestive and circulatory concepts and fictional icon arithmetic. The illustrations do not map anatomical locations, give clinical measurements, or depict procedures, diagnosis or injury. Existing guided practice, formal examination, digital notebook, faculty review and recovery mechanisms are reused without changing institutional access or evidence eligibility.
+
+### Phase 3C.10 — Comparative animal biology
+
+Three illustrative bird, fish and mammal feature galleries introduce broad structural vocabulary and representative adaptations. Fixed invented icon counts provide percentage exercises. The illustrations do not represent real animal measurements or handling procedures; examples are deliberately not generalized to all members of a group. Formal examination, notebook, faculty review and recovery reuse the existing pilot mechanisms.
