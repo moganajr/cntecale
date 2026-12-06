@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ 'instrument-concept':{prompt:'What is the purpose of an inert equipment illustration?',options:['Recognize general exterior features and documentation','Operate a real clinical instrument','Determine a diagnosis'],correct:0,hint:'These are nonfunctional generic symbols.'},
  'quality-concept':{prompt:'What does the shaded band represent here?',options:['An invented classroom reference band','A universal clinical acceptance limit','A patient diagnosis'],correct:0,hint:'All values are fictional arbitrary points.'},
  'animal-concept':{prompt:'Do all animals in a broad group share identical adaptations?',options:['No, individual species vary','Yes, every species shares identical abilities','Yes, illustrations prove individual traits'],correct:0,hint:'Illustrations are simplified examples.'},
  'human-concept':{prompt:'What does a conceptual organ icon represent?',options:['A simplified organ-system concept','A clinical measurement','An individual diagnosis'],correct:0,hint:'The icons represent broad concepts only.'},

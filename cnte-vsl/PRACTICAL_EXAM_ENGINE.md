@@ -679,3 +679,7 @@ Three illustrative bird, fish and mammal feature galleries introduce broad struc
 ### Phase 3D.1 — Medical laboratory QA and QC concepts
 
 Three fictional dashboard charts teach observation, arithmetic mean, inclusive arbitrary-point reference bands, flag counting and documentation for instructor review. These examples contain no clinical readings, actual acceptance limits, diagnosis, calibration or medical-device operating procedures. This additional activity is available in the medical training classroom without changing its default inert-equipment orientation or institutional enrollment rules.
+
+### Phase 3D.2 — Medical equipment and instrumentation concepts
+
+Three generic inert illustration sets introduce exterior display, housing and inventory-documentation vocabulary. Numbered symbols and fictional counts support accessible recognition and arithmetic; they do not represent functioning clinical devices or operating, servicing or calibration procedures. Formal assessment and faculty review reuse the medical training classroom without changing institutional access or evidence eligibility.

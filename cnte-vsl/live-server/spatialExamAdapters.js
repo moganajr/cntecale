@@ -53,6 +53,7 @@ import {TRAINING_LABS,TRAINING_SCENARIOS,trainingScenarioForLab,newTrainingRoom,
 export const TRAINING_ASSIGNMENTS=Object.freeze(Object.fromEntries(TRAINING_LABS.map(lab=>{const scenario=trainingScenarioForLab(lab);return [lab,Object.freeze([Object.freeze({id:lab,prompt:TRAINING_SCENARIOS[scenario].description})])]})));
 export function trainingStudentState(s){const {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose}=s;return {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose};}
 const trainingAdapters=Object.fromEntries(TRAINING_LABS.map(lab=>[lab,Object.freeze({validate:a=>{if(a.id!==lab)throw Error('Unknown applied skills assignment')},create:(a,mode)=>newTrainingRoom(trainingScenarioForLab(lab),mode==='examination'),action:(s,a,at,mode)=>{try{return applySpatialAction(lab,s,a,at,mode)}catch(e){if(mode==='examination')throw Error('Virtual action unavailable in the current state');throw e;}},assess:trainingReport})]));
+import {INSTRUMENT_CONCEPT_CASES,newInstrumentConceptRoom,instrumentConceptAction,instrumentConceptAssessment} from '../src/instrumentConceptPractical.js';
 import {QUALITY_CONCEPT_CASES,newQualityConceptRoom,qualityConceptAction,qualityConceptAssessment} from '../src/qualityConceptPractical.js';
 import {ANIMAL_CONCEPT_CASES,newAnimalConceptRoom,animalConceptAction,animalConceptAssessment} from '../src/animalConceptPractical.js';
 import {HUMAN_CONCEPT_CASES,newHumanConceptRoom,humanConceptAction,humanConceptAssessment} from '../src/humanConceptPractical.js';
@@ -81,6 +82,7 @@ import {ELECTRO_CASES,newElectroRoom,electroAction,electroAssessment} from '../s
 import {SPECTRO_CASES,newSpectroRoom,spectroAction,spectroAssessment} from '../src/spectrophotometryPractical.js';
 import {REFRACTOMETRY_CASES,newRefractometryRoom,refractometryAction,refractometryAssessment} from '../src/refractometryPractical.js';
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ 'instrument-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(INSTRUMENT_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newInstrumentConceptRoom(a.id),action:(s,a)=>instrumentConceptAction(s,a.id),assess:instrumentConceptAssessment}),
  'quality-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(QUALITY_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newQualityConceptRoom(a.id),action:(s,a)=>qualityConceptAction(s,a.id),assess:qualityConceptAssessment}),
  'animal-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(ANIMAL_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newAnimalConceptRoom(a.id),action:(s,a)=>animalConceptAction(s,a.id),assess:animalConceptAssessment}),
  'human-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(HUMAN_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newHumanConceptRoom(a.id),action:(s,a)=>humanConceptAction(s,a.id),assess:humanConceptAssessment}),
