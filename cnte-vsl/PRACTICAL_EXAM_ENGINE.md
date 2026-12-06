@@ -667,3 +667,7 @@ Three fictional park datasets present sequential site observations of green, lit
 ### Phase 3C.8 — General microbiology concepts
 
 Three fixed abstract illustration sets present round, rod-like and curved geometric icons for broad descriptive vocabulary, arithmetic and general safety awareness. No real specimens, species identification, diagnosis, experimental methods, cultivation or biological growth work is represented. Formal attempts use the existing biology classroom, server-authoritative validation, notebook and faculty review without changing institutional enrollment or evidence eligibility.
+
+### Phase 3C.9 — Human anatomy and physiology concepts
+
+Three isolated symbol galleries introduce broad respiratory, digestive and circulatory concepts and fictional icon arithmetic. The illustrations do not map anatomical locations, give clinical measurements, or depict procedures, diagnosis or injury. Existing guided practice, formal examination, digital notebook, faculty review and recovery mechanisms are reused without changing institutional access or evidence eligibility.
