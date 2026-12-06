@@ -53,6 +53,7 @@ import {TRAINING_LABS,TRAINING_SCENARIOS,trainingScenarioForLab,newTrainingRoom,
 export const TRAINING_ASSIGNMENTS=Object.freeze(Object.fromEntries(TRAINING_LABS.map(lab=>{const scenario=trainingScenarioForLab(lab);return [lab,Object.freeze([Object.freeze({id:lab,prompt:TRAINING_SCENARIOS[scenario].description})])]})));
 export function trainingStudentState(s){const {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose}=s;return {scenario,examFormal,sample,opening,inspected,measurements,identified,pose,moved,fit,records,handling,spatialPose};}
 const trainingAdapters=Object.fromEntries(TRAINING_LABS.map(lab=>[lab,Object.freeze({validate:a=>{if(a.id!==lab)throw Error('Unknown applied skills assignment')},create:(a,mode)=>newTrainingRoom(trainingScenarioForLab(lab),mode==='examination'),action:(s,a,at,mode)=>{try{return applySpatialAction(lab,s,a,at,mode)}catch(e){if(mode==='examination')throw Error('Virtual action unavailable in the current state');throw e;}},assess:trainingReport})]));
+import {MATH_CONCEPT_CASES,newMathConceptRoom,mathConceptAction,mathConceptAssessment} from '../src/mathConceptPractical.js';
 import {ETHICS_CONCEPT_CASES,newEthicsConceptRoom,ethicsConceptAction,ethicsConceptAssessment} from '../src/ethicsConceptPractical.js';
 import {INVENTORY_CONCEPT_CASES,newInventoryConceptRoom,inventoryConceptAction,inventoryConceptAssessment} from '../src/inventoryConceptPractical.js';
 import {RECORDS_CONCEPT_CASES,newRecordsConceptRoom,recordsConceptAction,recordsConceptAssessment} from '../src/recordsConceptPractical.js';
@@ -85,6 +86,7 @@ import {ELECTRO_CASES,newElectroRoom,electroAction,electroAssessment} from '../s
 import {SPECTRO_CASES,newSpectroRoom,spectroAction,spectroAssessment} from '../src/spectrophotometryPractical.js';
 import {REFRACTOMETRY_CASES,newRefractometryRoom,refractometryAction,refractometryAssessment} from '../src/refractometryPractical.js';
 export const SPATIAL_EXAM_ADAPTERS=Object.freeze({
+ 'math-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(MATH_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newMathConceptRoom(a.id),action:(s,a)=>mathConceptAction(s,a.id),assess:mathConceptAssessment}),
  'ethics-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(ETHICS_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newEthicsConceptRoom(a.id),action:(s,a)=>ethicsConceptAction(s,a.id),assess:ethicsConceptAssessment}),
  'inventory-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(INVENTORY_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newInventoryConceptRoom(a.id),action:(s,a)=>inventoryConceptAction(s,a.id),assess:inventoryConceptAssessment}),
  'records-concept':Object.freeze({validate:a=>{if(!Object.hasOwn(RECORDS_CONCEPT_CASES,a.id))throw Error('Unknown virtual assignment')},create:a=>newRecordsConceptRoom(a.id),action:(s,a)=>recordsConceptAction(s,a.id),assess:recordsConceptAssessment}),

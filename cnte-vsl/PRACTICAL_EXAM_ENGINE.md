@@ -695,3 +695,7 @@ Three invented stationery stock tables introduce expected and observed counts, m
 ### Phase 3D.5 — Laboratory safety and professional ethics concepts
 
 Three fictional classroom scenario sets introduce conceptual warning awareness, privacy, honest documentation and respectful conduct. Learners identify professional responsibilities, count warning-awareness scenarios, and save their fictional responses for faculty review. The shared voice instructor and restricted formal examination controls apply; no real-world laboratory procedures, handling or clinical guidance are included.
+
+### Phase 3D.6 — Laboratory mathematics and data interpretation
+
+Three dimensionless invented series teach mean, median, range, population standard deviation and percentage at or above an arbitrary reference number. Graphs display observed values, while formal attempts restrict guidance and hide the calculated answers pending faculty approval. No patient measurements, diagnostic conclusions or clinical thresholds are involved.

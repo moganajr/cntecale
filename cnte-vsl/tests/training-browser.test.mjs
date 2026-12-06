@@ -31,7 +31,7 @@ try{
  for(const lab of TRAINING_LABS){
  const scenario=lab.slice(9),teacher=await api('/api/rooms',{name:'Applied skills lecturer',mode:'spatial',spatialLab:lab}),room='/api/rooms/'+teacher.room,exam=room+'/exam';
  const student=await api(room+'/join',{name:'Applied skills learner',mode:'spatial'}),faculty=await dashboard(teacher);
- await until(()=>faculty.evaluate("!document.querySelector('#configure').hidden&&document.querySelector('#activity').options.length==="+(lab==='training-medical'?6:1)+"&&document.querySelector('#activity').value==="+JSON.stringify(lab)),'training configuration');
+ await until(()=>faculty.evaluate("!document.querySelector('#configure').hidden&&document.querySelector('#activity').options.length==="+(lab==='training-medical'?7:1)+"&&document.querySelector('#activity').value==="+JSON.stringify(lab)),'training configuration');
  await faculty.evaluate("document.querySelector('#mode').value='examination';document.querySelector('#configure').requestSubmit()");
  await until(()=>faculty.evaluate("!document.querySelector('#faculty').hidden"),'configured exam');
  const page=await dashboard(student),evaluate=page.evaluate;
