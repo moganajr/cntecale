@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ 'records-concept':{prompt:'What should a learner do about a missing fictional field?',options:['Preserve the record and flag the omission','Invent an entry','Delete every record'],correct:0,hint:'Accuracy and traceability matter.'},
  'instrument-concept':{prompt:'What is the purpose of an inert equipment illustration?',options:['Recognize general exterior features and documentation','Operate a real clinical instrument','Determine a diagnosis'],correct:0,hint:'These are nonfunctional generic symbols.'},
  'quality-concept':{prompt:'What does the shaded band represent here?',options:['An invented classroom reference band','A universal clinical acceptance limit','A patient diagnosis'],correct:0,hint:'All values are fictional arbitrary points.'},
  'animal-concept':{prompt:'Do all animals in a broad group share identical adaptations?',options:['No, individual species vary','Yes, every species shares identical abilities','Yes, illustrations prove individual traits'],correct:0,hint:'Illustrations are simplified examples.'},
@@ -56,21 +57,21 @@ export function checkKnowledge(laboratory,choice,allowed=true){
 export function createLocalNarrator(engine=globalThis.speechSynthesis,make=typeof globalThis.SpeechSynthesisUtterance==='function'?text=>new globalThis.SpeechSynthesisUtterance(text):null){
  let active=null;
  function stop(){if(active){active=null;try{engine.cancel()}catch{}}}
- function speak(text,onError=()=>{}){
+ function speak(text,onError=()=>{},onEnd=()=>{}){
   stop();if(!engine||!make||typeof text!=='string'||!text.trim())return false;
   try{
    const voice=engine.getVoices().find(v=>v.localService===true&&/^en(?:-|$)/i.test(v.lang));
    if(!voice)return false;
    const utterance=make(text);utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
-   utterance.onend=()=>{if(active===utterance)active=null};
+   utterance.onend=()=>{if(active===utterance){active=null;onEnd()}};
    utterance.onerror=()=>{if(active===utterance){active=null;onError()}};
    active=utterance;engine.speak(utterance);return true;
   }catch{active=null;return false}
  }
  return {speak,stop};
 }
-export function attachInstructorLearning({laboratory,isAllowed,host}){
- const narrator=createLocalNarrator(),details=document.createElement('details');details.className='prof-learning';details.hidden=true;
+export function attachInstructorLearning({laboratory,isAllowed,host,narrator=createLocalNarrator()}){
+ const details=document.createElement('details');details.className='prof-learning';details.hidden=true;
  const summary=document.createElement('summary');summary.textContent='Sequenced lesson and knowledge check';
  const stepLabel=document.createElement('h4'),content=document.createElement('p'),choices=document.createElement('div'),feedback=document.createElement('p'),voiceStatus=document.createElement('p');
  choices.className='prof-knowledge-choices';choices.setAttribute('role','group');choices.setAttribute('aria-label','Knowledge check choices');feedback.className='prof-knowledge-feedback';feedback.setAttribute('role','status');voiceStatus.className='prof-voice-status';voiceStatus.setAttribute('role','status');

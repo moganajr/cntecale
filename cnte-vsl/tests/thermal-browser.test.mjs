@@ -96,6 +96,16 @@ try{
     await evaluate("document.querySelector('[data-act=ppe]').click()");
     await until(()=>evaluate("document.querySelector('#profCepres').textContent.includes('1 of 8 competency indicators')"),'instructor competency progress');
     const evidence=await evaluate("document.querySelector('#notebook').textContent");
+    assert.equal(await evaluate("document.querySelector('#profVoiceAutomatic').checked"),false);
+    const voiceButton=label=>evaluate("[...document.querySelectorAll('.prof-voice button')].find(b=>b.textContent==="+JSON.stringify(label)+").click()");
+    await voiceButton('Listen to introduction');
+    await until(()=>evaluate("/speaking|finished|No local English voice|Voice unavailable/.test(document.querySelector('.prof-instruction-voice-status').textContent)"),'voice introduction or text fallback');
+    await evaluate("document.querySelector('#profVoiceAutomatic').click()");
+    assert.equal(await evaluate("document.querySelector('#profVoiceAutomatic').checked"),true);
+    await voiceButton('Stop voice instructions');
+    assert.equal(await evaluate("document.querySelector('#profVoiceAutomatic').checked"),false);
+    assert.equal(await evaluate("document.querySelector('.prof-instruction-voice-status').textContent"),'Voice instructions stopped.');
+    assert.equal(await evaluate("document.querySelector('#notebook').textContent"),evidence,'voice does not submit practical actions');
     const lessonButton=label=>evaluate("[...document.querySelectorAll('.prof-learning button')].find(b=>b.textContent==="+JSON.stringify(label)+").click()");
     await evaluate("document.querySelector('.prof-learning summary').click()");
     await until(()=>evaluate("document.querySelector('.prof-learning h4').textContent.startsWith('Step 1')"),'lesson objective');

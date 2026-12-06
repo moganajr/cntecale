@@ -683,3 +683,7 @@ Three fictional dashboard charts teach observation, arithmetic mean, inclusive a
 ### Phase 3D.2 — Medical equipment and instrumentation concepts
 
 Three generic inert illustration sets introduce exterior display, housing and inventory-documentation vocabulary. Numbered symbols and fictional counts support accessible recognition and arithmetic; they do not represent functioning clinical devices or operating, servicing or calibration procedures. Formal assessment and faculty review reuse the medical training classroom without changing institutional access or evidence eligibility.
+
+### Phase 3D.3 — Medical laboratory records and information management concepts
+
+Three invented equipment-inventory ledgers teach sequential record inspection, recognition of missing fields, completeness percentages and responsible documentation. The exercise contains no patient, specimen or clinical data, and does not connect to institutional systems. Formal attempts, notebook, faculty review and recovery preserve the pilot boundaries.
