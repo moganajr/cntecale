@@ -659,3 +659,7 @@ Three fixed illustrative island datasets teach sequential observation, conceptua
 ### Phase 3C.6 — Conceptual plant anatomy and physiology
 
 Three stylized diagrams (leaf, stem and root) teach structural identification and broad conceptual functions, including photosynthesis, absorption, transpiration and transport. Fictional marked-icon arithmetic uses fixed illustrative counts only. The accessible numbered markers, notebook, independent and guided practice, formal attempt validation and faculty review reuse the established classroom mechanisms. No real plant experiment, growth optimization or specimen procedure is modeled. Institutional enrollment and official evidence eligibility remain unchanged.
+
+### Phase 3C.7 — Fictional environmental biology and ecosystem assessment
+
+Three fictional park datasets present sequential site observations of green, litter and other icons. Learners calculate green-icon percentages and compare illustrative values in accessible charts. No real ecological measurements or conclusions about ecosystem health are represented. Formal attempts, notebook, faculty review and restart recovery preserve the existing pilot boundaries and enrollment rules.

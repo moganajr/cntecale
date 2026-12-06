@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ environment:{prompt:'Can one fictional indicator establish real ecosystem quality?',options:['No, multiple validated observations are needed','Yes, it establishes all conditions','Yes, it identifies real species'],correct:0,hint:'The numbers are invented and represent one limited indicator.'},
  anatomy:{prompt:'What is the purpose of these numbered illustrations?',options:['To connect plant structures with general functions','To measure actual plant physiology','To diagnose plant disease'],correct:0,hint:'These are stylized diagrams for conceptual identification.'},
  ecology:{prompt:'What does the stable portion of the fictional graph illustrate?',options:['A conceptual population plateau','A universal real population size','A diagnosis'],correct:0,hint:'Observe the repeated final counts.'},
  genetics:{prompt:'What does a fictional Punnett square illustrate?',options:['The distribution of symbolic outcomes','A diagnosis','A guaranteed outcome'],correct:0,hint:'Count equally likely token combinations.'},
