@@ -655,3 +655,7 @@ Three invented symbolic assignments use 2×2 and 4×4 interactive Punnett square
 ### Phase 3C.5 — Fictional ecology and population dynamics
 
 Three fixed illustrative island datasets teach sequential observation, conceptual population plateaus, percentage change, richness and Simpson diversity (1 − Σp²). The scenarios involve invented icons only, not real organisms, growth experiments or ecological forecasts. The percentage-change tolerance is 0.1 percentage points, and the diversity tolerance is 0.001. Formal attempts use the existing server-authoritative notebook, review and restart recovery. Enrollment and institutional evidence eligibility remain unchanged.
+
+### Phase 3C.6 — Conceptual plant anatomy and physiology
+
+Three stylized diagrams (leaf, stem and root) teach structural identification and broad conceptual functions, including photosynthesis, absorption, transpiration and transport. Fictional marked-icon arithmetic uses fixed illustrative counts only. The accessible numbered markers, notebook, independent and guided practice, formal attempt validation and faculty review reuse the established classroom mechanisms. No real plant experiment, growth optimization or specimen procedure is modeled. Institutional enrollment and official evidence eligibility remain unchanged.
