@@ -687,3 +687,7 @@ Three generic inert illustration sets introduce exterior display, housing and in
 ### Phase 3D.3 — Medical laboratory records and information management concepts
 
 Three invented equipment-inventory ledgers teach sequential record inspection, recognition of missing fields, completeness percentages and responsible documentation. The exercise contains no patient, specimen or clinical data, and does not connect to institutional systems. Formal attempts, notebook, faculty review and recovery preserve the pilot boundaries.
+
+### Phase 3D.4 — Laboratory inventory and resource management concepts
+
+Three invented stationery stock tables introduce expected and observed counts, matching, shortage and surplus classification, observed totals and reconciliation for review. Learners can compare graphical totals and use the shared opt-in spoken instructor. No real inventory, biological materials or clinical systems are involved. The existing medical classroom, formal attempt, faculty review and recovery mechanisms apply.

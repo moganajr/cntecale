@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ 'inventory-concept':{prompt:'What should happen when fictional stock counts differ?',options:['Preserve both counts and flag the difference','Invent a count','Ignore the difference'],correct:0,hint:'Reconciliation requires accurate records.'},
  'records-concept':{prompt:'What should a learner do about a missing fictional field?',options:['Preserve the record and flag the omission','Invent an entry','Delete every record'],correct:0,hint:'Accuracy and traceability matter.'},
  'instrument-concept':{prompt:'What is the purpose of an inert equipment illustration?',options:['Recognize general exterior features and documentation','Operate a real clinical instrument','Determine a diagnosis'],correct:0,hint:'These are nonfunctional generic symbols.'},
  'quality-concept':{prompt:'What does the shaded band represent here?',options:['An invented classroom reference band','A universal clinical acceptance limit','A patient diagnosis'],correct:0,hint:'All values are fictional arbitrary points.'},
