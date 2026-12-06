@@ -691,3 +691,7 @@ Three invented equipment-inventory ledgers teach sequential record inspection, r
 ### Phase 3D.4 — Laboratory inventory and resource management concepts
 
 Three invented stationery stock tables introduce expected and observed counts, matching, shortage and surplus classification, observed totals and reconciliation for review. Learners can compare graphical totals and use the shared opt-in spoken instructor. No real inventory, biological materials or clinical systems are involved. The existing medical classroom, formal attempt, faculty review and recovery mechanisms apply.
+
+### Phase 3D.5 — Laboratory safety and professional ethics concepts
+
+Three fictional classroom scenario sets introduce conceptual warning awareness, privacy, honest documentation and respectful conduct. Learners identify professional responsibilities, count warning-awareness scenarios, and save their fictional responses for faculty review. The shared voice instructor and restricted formal examination controls apply; no real-world laboratory procedures, handling or clinical guidance are included.

@@ -2,6 +2,7 @@ import {attachProfTutor} from './profCepresTutor.js';
 /** Concept-only formative teaching. No assessment submissions or network calls. */
 const questions={
  'quantitative-chemistry':{prompt:'What does concentration describe?',options:['The colour of a vessel','Amount of solute in a defined volume','The size of a laboratory'],correct:1,hint:'Think about the amount of material in relation to volume.'},
+ 'ethics-concept':{prompt:'Which response supports professional ethics?',options:['Preserve honest observations and request instructor review','Invent observations','Mock peers'],correct:0,hint:'Honesty and respect support responsible learning.'},
  'inventory-concept':{prompt:'What should happen when fictional stock counts differ?',options:['Preserve both counts and flag the difference','Invent a count','Ignore the difference'],correct:0,hint:'Reconciliation requires accurate records.'},
  'records-concept':{prompt:'What should a learner do about a missing fictional field?',options:['Preserve the record and flag the omission','Invent an entry','Delete every record'],correct:0,hint:'Accuracy and traceability matter.'},
  'instrument-concept':{prompt:'What is the purpose of an inert equipment illustration?',options:['Recognize general exterior features and documentation','Operate a real clinical instrument','Determine a diagnosis'],correct:0,hint:'These are nonfunctional generic symbols.'},
