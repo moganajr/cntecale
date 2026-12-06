@@ -675,3 +675,7 @@ Three isolated symbol galleries introduce broad respiratory, digestive and circu
 ### Phase 3C.10 — Comparative animal biology
 
 Three illustrative bird, fish and mammal feature galleries introduce broad structural vocabulary and representative adaptations. Fixed invented icon counts provide percentage exercises. The illustrations do not represent real animal measurements or handling procedures; examples are deliberately not generalized to all members of a group. Formal examination, notebook, faculty review and recovery reuse the existing pilot mechanisms.
+
+### Phase 3D.1 — Medical laboratory QA and QC concepts
+
+Three fictional dashboard charts teach observation, arithmetic mean, inclusive arbitrary-point reference bands, flag counting and documentation for instructor review. These examples contain no clinical readings, actual acceptance limits, diagnosis, calibration or medical-device operating procedures. This additional activity is available in the medical training classroom without changing its default inert-equipment orientation or institutional enrollment rules.
