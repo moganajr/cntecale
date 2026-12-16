@@ -1,0 +1,24 @@
+services:
+  vsl:
+    build:
+      context: .
+      dockerfile: Dockerfile.staging
+    environment:
+      LIVE_PREVIEW_KEY: ${LIVE_PREVIEW_KEY:?Set a staging-only random preview key}
+    volumes:
+      - vsl_exam_data:/var/lib/cnte-vsl
+    mem_limit: 384m
+    cpus: 0.50
+    pids_limit: 128
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - staging_internal
+networks:
+  staging_internal:
+    internal: true
+volumes:
+  vsl_exam_data:
