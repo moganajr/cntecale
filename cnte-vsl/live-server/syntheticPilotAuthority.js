@@ -37,9 +37,9 @@ export function createSyntheticPilotResolver({publicKey,clock=Date.now}={}){
   const signature=decode(encodedSignature);
   if(signature.length!==64||!verify(null,Buffer.from(encoded,'ascii'),key,signature))return null;
   const claims=JSON.parse(decode(encoded).toString('utf8'));
-  if(!claims||Object.getPrototypeOf(claims)!==Object.prototype||JSON.stringify(Object.keys(claims).sort())!==JSON.stringify(fields))return null;
+  if(!claims||Object.getPrototypeOf(claims)!==Object.prototype||![JSON.stringify(fields),JSON.stringify([...fields,'jti'].sort())].includes(JSON.stringify(Object.keys(claims).sort())))return null;
   const now=clock();
-  if(claims.iss!==PILOT_ISSUER||claims.aud!==PILOT_AUDIENCE||claims.tenant!==PILOT_TENANT||
+  if((Object.hasOwn(claims,'jti')&&(typeof claims.jti!=='string'||! /^[A-Za-z0-9_-]{22}$/.test(claims.jti)))||claims.iss!==PILOT_ISSUER||claims.aud!==PILOT_AUDIENCE||claims.tenant!==PILOT_TENANT||
      typeof claims.sub!=='string'||!Object.hasOwn(grants,claims.sub)||
      !Number.isSafeInteger(claims.iat)||!Number.isSafeInteger(claims.exp)||claims.iat>now||
      claims.exp<=now||claims.exp<=claims.iat||claims.exp-claims.iat>MAX_TOKEN_AGE_MS)return null;
