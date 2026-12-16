@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createSyntheticBrowserApp} from '../../live-server/syntheticBrowserApp.js';
+import {createInstitutionalAdapter} from './adapter.mjs';
+const issuer='http://127.0.0.1:15556/dex',origin='https://127.0.0.1:18083',clientId='test';
+let calls=[],checks=0,sub='head',n=0;
+const pool={query:async(sql,args)=>{calls.push(args);return {rows:[{response:{status:args[1]==='dashboard'?200:403,synthetic:true,officialRecords:false,data:{roles:[{role:'head',scope:'synthetic-chemistry-department'}],cohorts:[{id:'synthetic-chem-a',course:'synthetic-chemistry',term:'2026-T3',enrolled:1,approved:1}],ownEvidence:[],schedule:[],corrections:[]}}}]}}};
+const oidc={randomState:()=>String(++n),randomNonce:()=>String(++n),randomPKCECodeVerifier:()=> 'v'.repeat(43),calculatePKCECodeChallenge:async()=> 'challenge',buildAuthorizationUrl:(_c,p)=>new URL(issuer+'/auth?'+new URLSearchParams(p)),authorizationCodeGrant:async()=>({claims:()=>({iss:issuer,aud:clientId,sub,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+300})})};
+const app=await createSyntheticBrowserApp({oidc,config:{serverMetadata:()=>({issuer})},issuer,clientId,origin,subjectMappings:[['head','synthetic-head']],tls:{key:fs.readFileSync(process.env.VSL_TEST_TLS_KEY),cert:fs.readFileSync(process.env.VSL_TEST_TLS_CERT)},institutional:createInstitutionalAdapter(pool)});
+await new Promise(r=>app.server.listen(18083,'127.0.0.1',r));
+const req=(p,o={})=>fetch(origin+p,{redirect:'manual',...o});const eq=(a,b)=>{assert.equal(a,b);checks++};
+const cookie=(r,name)=>r.headers.getSetCookie().find(c=>c.startsWith(name+'=')).split(';')[0];
+try{
+ eq((await req('/institutional')).status,401);
+ const a=await req('/login');eq(a.status,303);const tx=cookie(a,'__Host-vsl-login');
+ const state=new URL(a.headers.get('location')).searchParams.get('state');
+ const b=await req('/callback?code=fake&state='+state,{headers:{cookie:tx}});eq(b.status,303);
+ const sid=cookie(b,'__Host-vsl-session'),headers={cookie:sid};
+ eq((await req('/',{headers})).status,303);
+ const d=await req('/institutional',{headers});eq(d.status,200);const html=await d.text();assert.match(html,/Institutional laboratory management/);checks++;assert.match(html,/synthetic-chem-a/);checks++;
+ const csrf=html.match(/name="csrf" value="([^"]+)"/)[1];eq(calls[0][0],'synthetic-head');
+ eq((await req('/institutional/cale-preview?cohort=synthetic-chem-a',{headers})).status,403);
+ eq((await req('/institutional/cale-preview?cohort=synthetic-chem-a&actor=synthetic-lecturer-a',{headers})).status,400);
+ eq((await req('/institutional/cale-preview?cohort=synthetic-chem-a&cohort=synthetic-phys-a',{headers})).status,400);
+ eq((await req('/institutional/schedule',{method:'POST',headers:{...headers,origin,'content-type':'application/x-www-form-urlencoded'},body:'cohort=synthetic-chem-a'})).status,403);
+ eq((await req('/institutional/schedule',{method:'POST',headers:{...headers,origin,'content-type':'application/x-www-form-urlencoded'},body:'csrf='+csrf+'&cohort=synthetic-chem-a'})).status,403);
+ eq(calls.at(-1)[0],'synthetic-head');
+ eq((await req('/logout',{method:'POST',headers:{...headers,origin,'content-type':'application/x-www-form-urlencoded'},body:'csrf='+csrf})).status,303);
+ eq((await req('/institutional',{headers})).status,401);
+ console.log('R3C7 HTTPS mock-OIDC adapter PASS '+checks+' assertions');
+}finally{await new Promise(r=>app.server.close(r))}
