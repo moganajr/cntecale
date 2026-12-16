@@ -1,0 +1,9 @@
+[Unit]
+Description=CNTE-VSL restricted synthetic pilot health and recovery
+After=docker.service
+ConditionPathExists=/var/run/docker.sock
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /var/backups/cnte-vsl-staging/r3c8.imK1ia/r3c9/ops.sh /var/backups/cnte-vsl-staging/r3c8.imK1ia check
+TimeoutStartSec=110
+UMask=0077
