@@ -5,12 +5,17 @@
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {randomBytes} from 'node:crypto';
+import {openSyntheticEvidenceStore} from './candidate/live-server/syntheticEvidenceStore.js';
 import * as oidc from 'openid-client';
 import {connectSyntheticOidc,createSyntheticBrowserApp} from './candidate/live-server/syntheticBrowserApp.js';
 const {passwords,client}=JSON.parse(fs.readFileSync('/test/creds.json'));
 const issuer='http://127.0.0.1:15556/dex',clientId='vsl-r3c4b-test',origin='https://127.0.0.1:18083';
 const config=await connectSyntheticOidc(oidc,{issuer,clientId,clientSecret:client});
-const app=await createSyntheticBrowserApp({oidc,config,issuer,clientId,origin,tls:{key:fs.readFileSync('/test/key.pem'),cert:fs.readFileSync('/test/cert.pem')},subjectMappings:[['ChB2c2wtdGVzdC1zdHVkZW50EgVsb2NhbA','synthetic-student-a'],['ChF2c2wtdGVzdC1sZWN0dXJlchIFbG9jYWw','synthetic-lecturer-a']]});
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vsl-r3c5-real-https-')),key=randomBytes(32),persistence=openSyntheticEvidenceStore({directory:dir,key,initialize:true});
+const app=await createSyntheticBrowserApp({persistence,oidc,config,issuer,clientId,origin,tls:{key:fs.readFileSync('/test/key.pem'),cert:fs.readFileSync('/test/cert.pem')},subjectMappings:[['ChB2c2wtdGVzdC1zdHVkZW50EgVsb2NhbA','synthetic-student-a'],['ChF2c2wtdGVzdC1sZWN0dXJlchIFbG9jYWw','synthetic-lecturer-a']]});
 await new Promise(r=>app.server.listen(18083,'127.0.0.1',r));
 const unescape=x=>x.replaceAll('&amp;','&').replaceAll('&#38;','&').replaceAll('&#34;','"');
 const req=(path,opts={})=>fetch(origin+path,{redirect:'manual',...opts});
@@ -56,5 +61,6 @@ try{
   assert.equal((await fetch('http://127.0.0.1:'+app.gateway.server.address().port+lab,{headers:{authorization:'Bearer '+token}})).status,401);
   console.log('PASS real '+role+' OIDC -> HTTPS cookie -> dashboard & lab access, cross-course denial, CSRF denial, callback replay and immediate credential revocation');
  }
+ const events=persistence.audit();assert.equal(events.filter(e=>e.operation==='session.login').length,2);assert.equal(events.filter(e=>e.operation==='session.logout').length,2);assert.ok(events.some(e=>e.operation==='session.denied'));console.log('PASS durable actual OIDC login/logout/callback denial audit');
  console.log('REAL OIDC HTTPS SESSION ACCEPTANCE PASS');
-}finally{await new Promise(r=>app.server.close(r));}
+}finally{await new Promise(r=>app.server.close(r));await new Promise(r=>setImmediate(r));await app.gateway.drain();fs.rmSync(dir,{recursive:true,force:true});key.fill(0);}
