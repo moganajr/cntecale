@@ -36,8 +36,10 @@ function boundedBody(req){
   req.on('error',reject);req.on('end',()=>{if(failed)return;try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||Object.getPrototypeOf(value)!==Object.prototype)throw Error('Object required');resolve(value);}catch{reject(Error('Invalid JSON object'));}});
  });
 }
-export function createSyntheticLabGateway({publicKey,clock=Date.now}={}){
- const resolve=createSyntheticPilotResolver({publicKey,clock}),revoked=new Set(),audit=[];
+export function createSyntheticLabGateway({publicKey,clock=Date.now,credentialActive=null}={}){
+ const baseResolve=createSyntheticPilotResolver({publicKey,clock}),revoked=new Set(),audit=[];
+ const active=credential=>credentialActive===null||credentialActive(credential)===true;
+ const resolve=async credential=>{if(!active(credential))return null;const principal=await baseResolve(credential);return active(credential)?principal:null;};
  const courses=new Map(),rooms=new Map();
  for(const c of fixtureCourses){
   const room={code:randomBytes(4).toString('hex').toUpperCase(),created:clock(),teacherName:c.teacher,teacherToken:secret(),mode:'spatial',spatialLab:c.lab,learners:new Map([[c.student,{name:c.student,token:secret()}]])};
@@ -104,6 +106,7 @@ export function createSyntheticLabGateway({publicKey,clock=Date.now}={}){
     const result=await call(c,operation,req.method,body,isTeacher);
     // Existing service enforces own attempts, hidden feedback, approval and scope.
     // Every response remains explicitly synthetic. Internal room tokens never leave this process.
+    if(!active(credential))return send(401,{error:'Identity no longer authorized'});
     return send(result.status,result.data);
    }
    const dept=url.pathname.match(/^\/api\/pilot\/quality\/department\/([a-z-]+)$/);
@@ -119,7 +122,7 @@ export function createSyntheticLabGateway({publicKey,clock=Date.now}={}){
      if(result.status!==200)return send(503,{error:'Quality summary unavailable'});
      const value=aggregate(result.data);for(const k of Object.keys(counts))counts[k]+=value[k];
     }
-    if(revoked.has(subject)||!permits(principal,op,{tenantId:PILOT_TENANT,departmentId:dept?.[1]},clock()))return send(401,{error:'Identity no longer authorized'});
+    if(!active(credential)||revoked.has(subject)||!permits(principal,op,{tenantId:PILOT_TENANT,departmentId:dept?.[1]},clock()))return send(401,{error:'Identity no longer authorized'});
     return send(200,{scope,counts});
    }
    if(url.pathname==='/api/pilot/audit'){
