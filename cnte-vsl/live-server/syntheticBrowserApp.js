@@ -20,13 +20,13 @@ export async function connectSyntheticOidc(oidc,{issuer,clientId,clientSecret}){
  if(u.protocol!=='http:'||u.hostname!=='127.0.0.1'||u.username||u.password||u.search||u.hash)throw Error('Test-only loopback issuer required');
  return oidc.discovery(u,clientId,clientSecret,undefined,{execute:[oidc.allowInsecureRequests,oidc.enableNonRepudiationChecks]});
 }
-export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,subjectMappings,tls,origin='https://127.0.0.1:18083',clock=Date.now}={}){
+export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,subjectMappings,tls,origin='https://127.0.0.1:18083',clock=Date.now,persistence=null}={}){
  const u=new URL(origin);
  if(u.protocol!=='https:'||u.hostname!=='127.0.0.1'||u.origin!==origin||!u.port||!tls?.key||!tls?.cert||config.serverMetadata().issuer!==issuer)throw Error('Explicit loopback HTTPS configuration required');
  const callback=origin+'/callback',pending=new Map(),browserSessions=new Map();
  const {privateKey,publicKey}=generateKeyPairSync('ed25519');
  const binding=createSyntheticOidcBinding({issuer,clientId,privateKey,subjectMappings,clock});
- const gateway=createSyntheticLabGateway({publicKey,clock,credentialActive:binding.isGatewayCredentialActive});
+ const gateway=createSyntheticLabGateway({publicKey,clock,credentialActive:binding.isGatewayCredentialActive,persistence});
  await new Promise((resolve,reject)=>{gateway.server.once('error',reject);gateway.server.listen(0,'127.0.0.1',resolve);});
  const gatewayOrigin='http://127.0.0.1:'+gateway.server.address().port;
  const baseHeaders={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",'Strict-Transport-Security':'max-age=300','X-Frame-Options':'DENY'};
@@ -56,10 +56,11 @@ export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,sub
    if(path==='/callback'&&req.method==='GET'){
     const tx=readCookie(req,TX),k=tx&&hash(tx),p=k&&pending.get(k);if(k)pending.delete(k);
     const wipe=cookie(TX,'',0);
-    if(!p||p.exp<=clock()||url.searchParams.getAll('state').length!==1||!safeEqual(p.state,url.searchParams.get('state')))return page(400,'Sign-in rejected','<a href="/login">Start again</a>',{'Set-Cookie':wipe});
-    let claims;try{const token=await oidc.authorizationCodeGrant(config,url,{pkceCodeVerifier:p.verifier,expectedState:p.state,expectedNonce:p.nonce});claims=token.claims();}catch{return page(401,'Sign-in rejected','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
+    if(!p||p.exp<=clock()||url.searchParams.getAll('state').length!==1||!safeEqual(p.state,url.searchParams.get('state'))){await gateway.auditSession(null,'session.denied',400);return page(400,'Sign-in rejected','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
+    let claims;try{const token=await oidc.authorizationCodeGrant(config,url,{pkceCodeVerifier:p.verifier,expectedState:p.state,expectedNonce:p.nonce});claims=token.claims();}catch{await gateway.auditSession(null,'session.denied',401);return page(401,'Sign-in rejected','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
     const sid=binding.createFromVerifiedClaims(claims),identity=sid&&binding.getSession(sid);
-    if(!identity||!roles[identity.subject]){clearSession(sid);return page(403,'Identity not assigned','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
+    if(!identity||!roles[identity.subject]){clearSession(sid);await gateway.auditSession(null,'session.denied',403);return page(403,'Identity not assigned','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
+    try{await gateway.auditSession(identity.subject,'session.login',200);}catch{clearSession(sid);return json(503,{error:'Evidence persistence unavailable'});}
     clearSession(readCookie(req,SID));browserSessions.set(hash(sid),{csrf:random(),exp:identity.exp});
     return redirect('/',{'Set-Cookie':[wipe,cookie(SID,sid,Math.max(1,Math.floor((identity.exp-clock())/1000)))]});
    }
@@ -77,7 +78,7 @@ export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,sub
     if(path==='/logout'){
      const data=new URLSearchParams(await body(req,'application/x-www-form-urlencoded'));
      if(data.getAll('csrf').length!==1||!safeEqual(data.get('csrf'),session.csrf))return json(403,{error:'CSRF check failed'});
-     clearSession(session.sid);return redirect('/',{'Set-Cookie':cookie(SID,'',0)});
+     clearSession(session.sid);await gateway.auditSession(session.identity.subject,'session.logout',200);return redirect('/',{'Set-Cookie':cookie(SID,'',0)});
     }
     if(!safeEqual(req.headers['x-vsl-csrf'],session.csrf))return json(403,{error:'CSRF check failed'});
    }
@@ -91,5 +92,5 @@ export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,sub
  });
  server.requestTimeout=10000;server.headersTimeout=10000;
  server.once('close',()=>gateway.server.close());
- return Object.freeze({server,revokeSubject:subject=>{binding.revokeSubject(subject);gateway.revokeSubject(subject);},binding,gateway});
+ return Object.freeze({server,revokeSubject:subject=>{binding.revokeSubject(subject);return gateway.revokeSubject(subject);},binding,gateway});
 }
