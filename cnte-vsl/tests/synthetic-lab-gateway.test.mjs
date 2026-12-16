@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,sign} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {createSyntheticLabGateway} from '../live-server/syntheticLabGateway.js';
+import {PILOT_ISSUER,PILOT_AUDIENCE,PILOT_TENANT} from '../live-server/syntheticPilotAuthority.js';
+const {publicKey,privateKey}=generateKeyPairSync('ed25519'),wrong=generateKeyPairSync('ed25519');
+let now=Date.now(),checks=0;
+const check=(value,description)=>{assert.ok(value,description);checks++;};
+function mint(sub,extra={},key=privateKey){
+ const payload=Buffer.from(JSON.stringify({sub,iss:PILOT_ISSUER,aud:PILOT_AUDIENCE,tenant:PILOT_TENANT,iat:now,exp:now+60000,...extra})).toString('base64url');
+ return payload+'.'+sign(null,Buffer.from(payload,'ascii'),key).toString('base64url');
+}
+const student='synthetic-student-a',peer='synthetic-student-b',faculty='synthetic-lecturer-a',otherFaculty='synthetic-lecturer-b',head='synthetic-head',qa='synthetic-qa',admin='synthetic-admin';
+const tokens=Object.fromEntries([student,peer,faculty,otherFaculty,head,qa,admin].map(s=>[s,mint(s)]));
+const chem='/api/pilot/labs/synthetic-chemistry/exam',physics='/api/pilot/labs/synthetic-physics/exam',quality='/api/pilot/quality/institution',dep='/api/pilot/quality/department/synthetic-chemistry-department';
+const blocked=spawnSync(process.execPath,[fileURLToPath(new URL('../live-server/syntheticLabGateway.js',import.meta.url))],{env:{PATH:process.env.PATH},encoding:'utf8',timeout:5000});
+check(blocked.status!==0&&blocked.stderr.includes('Explicit synthetic laboratory gate'),'Gated process refuses unconfigured startup');
+const {server,revokeSubject}=createSyntheticLabGateway({publicKey,clock:()=>now});
+await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+const base='http://127.0.0.1:'+server.address().port;
+async function req(path,actor,want,body,explicitToken){
+ const credential=explicitToken??tokens[actor];
+ const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{...(credential?{Authorization:'Bearer '+credential}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});
+ const data=await r.json();
+ check(r.status===want,path+' expected '+want+' received '+r.status+' '+JSON.stringify(data).slice(0,200));
+ check(data.synthetic===true&&data.officialRecords===false,'Every response synthetic');
+ check(r.headers.get('cache-control')==='no-store','No cache');
+ return data;
+}
+const config={mode:'examination',durationMinutes:15,attemptLimit:1};
+const rubric={accuracy:100,procedure:100,equipment:100,safety:100,records:100};
+try{
+ await req(chem,null,401);
+ await req(chem,null,401,undefined,'ordinary-room-token');
+ await req(chem,null,401,undefined,mint(student,{},wrong.privateKey));
+ await req(chem,null,401,undefined,mint(student,{role:'lecturer'}));
+ await req(chem,null,401,undefined,mint(student,{tenant:'ciu'}));
+ await req(chem,peer,403);await req(physics,faculty,403);
+ await req(chem,qa,403);await req(chem,admin,403);
+ await req('/api/rooms',faculty,404,{});
+ await req(chem,student,403,config);
+ await req(chem,faculty,201,config);await req(physics,otherFaculty,201,config);
+ await req(chem+'/accommodation',faculty,403,{studentId:peer,extraMinutes:1});
+ await req(chem+'/accommodation',faculty,200,{studentId:student,extraMinutes:2});
+ await req(chem+'/start',student,400,{studentId:peer});
+ await req(chem+'/start',faculty,403,{});
+ const start=await req(chem+'/start',student,201,{});
+ check(start.attempt.deadlineAt-start.attempt.startedAt===17*60000,'Accommodation enforced by existing engine');
+ check(!Object.hasOwn(start.attempt,'assessment')&&!Object.hasOwn(start.attempt.state,'events'),'Restricted student projection');
+ await req(physics+'/start',peer,201,{});
+ for(const actionId of ['ppe','calibrate:50','container','tare','weigh:NaCl:0.584','dissolve','transfer','deliver:20','deliver:20','deliver:20','deliver:20','meniscus:100:true','fill','mix','record']){
+  const result=await req(chem+'/action',student,200,{actionId});check(result.feedback===null&&!Object.hasOwn(result.attempt,'assessment'),'Exam feedback protected');
+ }
+ await req(chem+'/action',student,400,{actionId:'record',participantId:peer});
+ const physicsBefore=await req(physics,peer,200);check(physicsBefore.attempt.state.records.length===0,'Independent practical state');
+ const submitted=await req(chem+'/submit',student,200,{});
+ check(submitted.attempt.status==='submitted'&&!Object.hasOwn(submitted.attempt,'assessment'),'Submission withholds grading');
+ const view=await req(chem,faculty,200),attempt=view.learners[0].attempts[0];
+ check(attempt.assessment.score===100&&attempt.participantId===student,'Actual model score 100 for verified subject');
+ await req(chem+'/review',student,403,{studentId:student,attemptId:attempt.id,decision:'approved',criteria:rubric});
+ await req(chem+'/review',otherFaculty,403,{studentId:student,attemptId:attempt.id,decision:'approved',criteria:rubric});
+ await req(chem+'/review',faculty,400,{studentId:student,attemptId:attempt.id,decision:'approved',criteria:rubric,facultyId:otherFaculty});
+ await req(chem+'/review',faculty,200,{studentId:student,attemptId:attempt.id,decision:'approved',comment:'Synthetic acceptance',criteria:rubric});
+ const feedback=await req(chem,student,200);
+ check(feedback.attempt.review.facultyId===faculty&&feedback.attempt.review.rubricScore===100&&feedback.attempt.assessment.score===100,'Canonical faculty ID and score');
+ const own=await req(chem+'/report',student,200);
+ check(own.pilot===true&&own.records.length===1&&own.records[0].learnerId===student,'Approved own pilot report');
+ await req(physics+'/report',student,403);
+ const peerSubmitted=await req(physics+'/submit',peer,200,{});
+ check(peerSubmitted.attempt.status==='submitted','Physics attempt submitted');
+ const peerReport=await req(physics+'/report',peer,200);
+ check(peerReport.records.length===0,'Unreviewed peer evidence excluded');
+ const a=await req(quality,qa,200);
+ check(a.counts.approved===1&&a.counts.submitted===1&&a.counts.totalAttempts===2,'QA aggregate actual attempt state');
+ check(!JSON.stringify(a).includes(student)&&!JSON.stringify(a).includes(attempt.id)&&!Object.hasOwn(a,'learners'),'No individual identifiers');
+ const d=await req(dep,head,200);check(d.counts.approved===1&&d.counts.totalAttempts===1,'Department scoped');
+ await req('/api/pilot/quality/department/synthetic-physics-department',head,403);
+ await req(quality,head,403);await req(quality,student,403);await req(quality,qa,405,{});
+ await req(chem+'/report',qa,403);await req(chem+'/report',admin,403);
+ await req('/api/pilot/audit',qa,403);
+ const audit=await req('/api/pilot/audit',admin,200);
+ check(audit.events.some(e=>e.subject===faculty&&e.operation==='attempt.review'&&e.status===200),'Canonical reviewer audit');
+ check(audit.events.some(e=>e.status===403)&&!JSON.stringify(audit).includes(tokens[student])&&!JSON.stringify(audit).includes('Synthetic acceptance'),'No credential/body audit');
+ await req(chem+'/start',student,400,{});
+ revokeSubject(student);await req(chem,student,401);await req(chem,null,401,undefined,mint(student));
+ now+=60001;await req(quality,qa,401);
+ tokens[qa]=mint(qa);const renewed=await req(quality,qa,200);check(renewed.counts.approved===1,'Renewed credential');
+ console.log('R3C4 PASS '+checks+' assertions: signed identity, actual practical workflow, approved evidence, QA aggregate, audit, revocation, expiry');
+}finally{await new Promise(resolve=>server.close(resolve));}
