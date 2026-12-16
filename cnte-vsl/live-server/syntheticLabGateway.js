@@ -36,19 +36,23 @@ function boundedBody(req){
   req.on('error',reject);req.on('end',()=>{if(failed)return;try{const value=JSON.parse(Buffer.concat(parts).toString('utf8'));if(!value||Object.getPrototypeOf(value)!==Object.prototype)throw Error('Object required');resolve(value);}catch{reject(Error('Invalid JSON object'));}});
  });
 }
-export function createSyntheticLabGateway({publicKey,clock=Date.now,credentialActive=null}={}){
- const baseResolve=createSyntheticPilotResolver({publicKey,clock}),revoked=new Set(),audit=[];
+export function createSyntheticLabGateway({publicKey,clock=Date.now,credentialActive=null,persistence=null}={}){
+ const baseResolve=createSyntheticPilotResolver({publicKey,clock}),revoked=new Set(persistence?.revocations()??[]),audit=[];
+ let storageFault=false,queue=Promise.resolve(),queued=0;
+ const enqueue=fn=>{const work=queue.then(fn);queue=work.catch(()=>{});return work;};
  const active=credential=>credentialActive===null||credentialActive(credential)===true;
  const resolve=async credential=>{if(!active(credential))return null;const principal=await baseResolve(credential);return active(credential)?principal:null;};
  const courses=new Map(),rooms=new Map();
  for(const c of fixtureCourses){
-  const room={code:randomBytes(4).toString('hex').toUpperCase(),created:clock(),teacherName:c.teacher,teacherToken:secret(),mode:'spatial',spatialLab:c.lab,learners:new Map([[c.student,{name:c.student,token:secret()}]])};
+  const room={code:persistence?(c.id==='synthetic-chemistry'?'C5010001':'C5010002'):randomBytes(4).toString('hex').toUpperCase(),created:persistence?persistence.createdAt():clock(),teacherName:c.teacher,teacherToken:secret(),mode:'spatial',spatialLab:c.lab,learners:new Map([[c.student,{name:c.student,token:secret()}]])};
   if(rooms.has(room.code))throw Error('Duplicate test room');
   rooms.set(room.code,room);courses.set(c.id,{...c,room});
  }
- const exam=createLiveExamService({getRoom:id=>rooms.get(id),clock,store:null});
+ const exam=createLiveExamService({getRoom:id=>rooms.get(id),clock,store:persistence});
  function record(subject,operation,scope,status){
-  audit.push({at:clock(),subject:subject??null,operation,scope,status});
+  const event={at:clock(),subject:subject??null,operation,scope,status};
+  if(persistence){persistence.record(event);return;}
+  audit.push(event);
   if(audit.length>maxAudit)audit.shift();
  }
  function call(c,operation,method,body,teacher){
@@ -70,10 +74,13 @@ export function createSyntheticLabGateway({publicKey,clock=Date.now,credentialAc
   }
   return counts;
  }
- const server=http.createServer(async(req,res)=>{
+ async function handleRequest(req,res){
   let subject=null,op='request',scope=null;
-  const send=(status,data)=>{record(subject,op,scope,status);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(envelope(data)));};
+  const write=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(envelope(data)));};
+  const send=(status,data)=>{try{record(subject,op,scope,status);if(persistence)persistence.commit();}catch{storageFault=true;persistence?.abort();return write(503,{error:'Evidence persistence unavailable'});}return write(status,data);};
+  if(storageFault)return write(503,{error:'Evidence persistence unavailable'});
   try{
+   persistence?.begin();
    if(req.socket.remoteAddress!=='127.0.0.1')return send(403,{error:'Loopback only'});
    if(!['GET','POST'].includes(req.method))return send(405,{error:'Unsupported method'});
    const url=new URL(req.url,'http://127.0.0.1');
@@ -129,14 +136,27 @@ export function createSyntheticLabGateway({publicKey,clock=Date.now,credentialAc
     op='audit.read';scope='synthetic-institution';
     if(req.method!=='GET')return send(405,{error:'Read only'});
     if(!permits(principal,'audit.read',{tenantId:PILOT_TENANT},clock()))return send(403,{error:'Audit scope not authorized'});
-    return send(200,{events:audit.map(a=>({...a})),retention:'last 1000 in process'});
+    return send(200,{events:persistence?persistence.audit():audit.map(a=>({...a})),retention:persistence?'durable bounded audit':'last 1000 in process'});
    }
    return send(404,{error:'Unknown synthetic endpoint'});
   }catch{return send(500,{error:'Synthetic laboratory request failed'});}
+ }
+ const server=http.createServer((req,res)=>{
+  if(!persistence){void handleRequest(req,res);return;}
+  if(queued>=16){res.writeHead(503,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(envelope({error:'Evidence queue busy'})));return;}
+  queued++;enqueue(()=>handleRequest(req,res)).finally(()=>queued--);
  });
- const timer=setInterval(()=>exam.tick(),250);timer.unref();server.once('close',()=>clearInterval(timer));
- // Operator/test in-process revocation; no HTTP identity management route.
- return Object.freeze({server,revokeSubject:subject=>revoked.add(subject)});
+ server.requestTimeout=10000;server.headersTimeout=10000;
+ const timer=setInterval(()=>{if(!persistence){exam.tick();return;}if(storageFault||queued)return;enqueue(()=>{if(storageFault)return;try{persistence.begin();exam.tick();persistence.commit();}catch{storageFault=true;persistence.abort();}});},250);timer.unref();
+ server.once('close',()=>{clearInterval(timer);if(persistence)enqueue(()=>persistence.close());});
+ // Operator-only revocation and backup; no HTTP identity management or backup route.
+ function revokeSubject(subject){if(!persistence)return revoked.add(subject);return enqueue(()=>{if(storageFault)throw Error('Evidence persistence unavailable');try{persistence.begin();persistence.revoke(subject);record(subject,'identity.revoke','synthetic-institution',200);persistence.commit();revoked.add(subject);}catch(e){storageFault=true;persistence.abort();throw e;}});}
+ function auditSession(subject,operation,status){
+  if(!['session.login','session.logout','session.denied'].includes(operation))throw Error('Unknown session event');
+  if(!persistence){record(subject,operation,'synthetic-institution',status);return;}
+  return enqueue(()=>{if(storageFault)throw Error('Evidence persistence unavailable');try{persistence.begin();record(subject,operation,'synthetic-institution',status);persistence.commit();}catch(e){storageFault=true;persistence.abort();throw e;}});
+ }
+ return Object.freeze({server,revokeSubject,auditSession,...(persistence?{backup:destination=>enqueue(()=>persistence.backup(destination)),drain:()=>queue}:{})});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  if(process.env.VSL_SYNTHETIC_LAB_GATE!=='R3C4_LOCAL_ONLY'||!process.env.VSL_SYNTHETIC_PUBLIC_KEY_FILE)throw Error('Explicit synthetic laboratory gate and public key file required');
