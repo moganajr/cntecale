@@ -20,7 +20,7 @@ export async function connectSyntheticOidc(oidc,{issuer,clientId,clientSecret}){
  if(u.protocol!=='http:'||u.hostname!=='127.0.0.1'||u.username||u.password||u.search||u.hash)throw Error('Test-only loopback issuer required');
  return oidc.discovery(u,clientId,clientSecret,undefined,{execute:[oidc.allowInsecureRequests,oidc.enableNonRepudiationChecks]});
 }
-export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,subjectMappings,tls,origin='https://127.0.0.1:18083',clock=Date.now,persistence=null}={}){
+export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,subjectMappings,tls,origin='https://127.0.0.1:18083',clock=Date.now,persistence=null,institutional=null}={}){
  const u=new URL(origin);
  if(u.protocol!=='https:'||u.hostname!=='127.0.0.1'||u.origin!==origin||!u.port||!tls?.key||!tls?.cert||config.serverMetadata().issuer!==issuer)throw Error('Explicit loopback HTTPS configuration required');
  const callback=origin+'/callback',pending=new Map(),browserSessions=new Map();
@@ -45,7 +45,7 @@ export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,sub
    if(!req.url?.startsWith('/')||req.url.startsWith('//'))return json(400,{error:'Invalid request target'});
    const url=new URL(req.url,origin);if(url.origin!==origin)return json(400,{error:'Invalid origin'});
    const path=url.pathname;prune();
-   if(path!=='/callback'&&url.search)return json(400,{error:'Query parameters not accepted'});
+   if(path!=='/callback'&&!(institutional&&path.startsWith('/institutional/'))&&url.search)return json(400,{error:'Query parameters not accepted'});
    if(path==='/login'&&req.method==='GET'){
     if(pending.size>=100)return json(503,{error:'Try again later'});
     const tx=random(),state=oidc.randomState(),nonce=oidc.randomNonce(),verifier=oidc.randomPKCECodeVerifier();
@@ -59,7 +59,7 @@ export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,sub
     if(!p||p.exp<=clock()||url.searchParams.getAll('state').length!==1||!safeEqual(p.state,url.searchParams.get('state'))){await gateway.auditSession(null,'session.denied',400);return page(400,'Sign-in rejected','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
     let claims;try{const token=await oidc.authorizationCodeGrant(config,url,{pkceCodeVerifier:p.verifier,expectedState:p.state,expectedNonce:p.nonce});claims=token.claims();}catch{await gateway.auditSession(null,'session.denied',401);return page(401,'Sign-in rejected','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
     const sid=binding.createFromVerifiedClaims(claims),identity=sid&&binding.getSession(sid);
-    if(!identity||!roles[identity.subject]){clearSession(sid);await gateway.auditSession(null,'session.denied',403);return page(403,'Identity not assigned','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
+    if(!identity||(!roles[identity.subject]&&!institutional)){clearSession(sid);await gateway.auditSession(null,'session.denied',403);return page(403,'Identity not assigned','<a href="/login">Start again</a>',{'Set-Cookie':wipe});}
     try{await gateway.auditSession(identity.subject,'session.login',200);}catch{clearSession(sid);return json(503,{error:'Evidence persistence unavailable'});}
     clearSession(readCookie(req,SID));browserSessions.set(hash(sid),{csrf:random(),exp:identity.exp});
     return redirect('/',{'Set-Cookie':[wipe,cookie(SID,sid,Math.max(1,Math.floor((identity.exp-clock())/1000)))]});
@@ -67,12 +67,31 @@ export async function createSyntheticBrowserApp({oidc,config,issuer,clientId,sub
    const session=getBrowser(req);
    if(path==='/'&&req.method==='GET'){
     if(!session)return page(200,'Virtual Science Laboratories','<p>Sign in with a synthetic test account.</p><a href="/login">Sign in</a>');
+    if(institutional)return redirect('/institutional');
     const [role,course]=roles[session.identity.subject],lab='/api/pilot/labs/'+course+'/exam';
     const status=await relay(session,lab,'GET');if(status.status!==200)return json(status.status,status.data);
     if(!binding.getSession(session.sid))return json(401,{error:'Session ended'});
     return page(200,role+' laboratory dashboard','<p>Assigned course: <strong>'+esc(course)+'</strong></p><p>Laboratory access verified. Examination '+(status.data.configured===false?'not configured':'available')+'.</p><a href="'+lab+'">Open examination status</a><a href="'+lab+'/report">View evidence report</a><form method="post" action="/logout"><input type="hidden" name="csrf" value="'+session.csrf+'"><button>Sign out</button></form>');
    }
    if(!session)return json(401,{error:'Sign in required'});
+   if(institutional&&(path==='/institutional'||path.startsWith('/institutional/'))){
+    let params;
+    if(req.method==='POST'){
+     if(req.headers.origin!==origin)return json(403,{error:'Origin check failed'});
+     params=new URLSearchParams(await body(req,'application/x-www-form-urlencoded'));
+     if(params.getAll('csrf').length!==1||!safeEqual(params.get('csrf'),session.csrf))return json(403,{error:'CSRF check failed'});
+     params.delete('csrf');
+    }else if(req.method==='GET')params=url.searchParams;
+    else return json(405,{error:'Method not allowed'});
+    if([...params.keys()].some(k=>params.getAll(k).length!==1))return json(400,{error:'Duplicate parameter'});
+    if(!binding.getSession(session.sid))return json(401,{error:'Session ended'});
+    const result=await institutional.handle({subject:session.identity.subject,path,method:req.method,parameters:Object.fromEntries(params),csrf:session.csrf});
+    if(!binding.getSession(session.sid))return json(401,{error:'Session ended'});
+    if(!result)return json(404,{error:'Unknown route'});
+    if(result.html)return page(result.status,'Institutional laboratory management',result.html);
+    if(req.method==='POST'&&[200,201].includes(result.status))return redirect('/institutional');
+    return json(result.status,result);
+   }
    if(req.method==='POST'){
     if(req.headers.origin!==origin)return json(403,{error:'Origin check failed'});
     if(path==='/logout'){
